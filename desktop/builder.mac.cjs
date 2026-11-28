@@ -3,6 +3,7 @@ const base=require('./builder.json');
 const path=require('node:path');
 const {readdirSync}=require('node:fs');
 const {spawnSync}=require('node:child_process');
+const packageMacIcon=require('./package-mac-icon.cjs');
 function matchHelperBundleNames(context){
  if(context.electronPlatformName!=='darwin')throw Error('The Mac preview hook only accepts a Mac application.');
  const application=path.join(context.appOutDir,context.packager.appInfo.productFilename+'.app');
@@ -16,5 +17,6 @@ function matchHelperBundleNames(context){
  const result=spawnSync('/usr/libexec/PlistBuddy',['-c','Set :CFBundleName '+helperBase,path.join(application,'Contents/Info.plist')],{encoding:'utf8'});
  if(result.error)throw result.error;
  if(result.status!==0)throw Error('Mac helper name alignment failed: '+result.stderr);
+ packageMacIcon(application);
 }
 module.exports={...base,directories:{output:'builds/mac-preview'},publish:null,artifactName:'Stati-Mac-${version}-${arch}.${ext}',afterPack:matchHelperBundleNames,mac:{target:[{target:'dmg',arch:['arm64']},{target:'zip',arch:['arm64']}],category:'public.app-category.productivity',identity:null,hardenedRuntime:false,notarize:false,minimumSystemVersion:'13.0',icon:'public/icon-512.png',extendInfo:{NSHumanReadableCopyright:'Hapi Products',NSHighResolutionCapable:true}},dmg:{title:'Stați — Mac Preview',sign:false,contents:[{x:145,y:180,type:'file'},{x:430,y:180,type:'link',path:'/Applications'}],window:{width:580,height:360}}};

@@ -1,123 +1,145 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "extended-srgb:0.00000,0.53333,1.00000,1.00000",
-      "extended-srgb:0.38039,0.33333,0.96078,1.00000"
-    ]
-  },
+  "fill" : "system-light",
   "groups" : [
     {
-      "blur-material" : 0.5,
+      "blur-material" : 1,
       "layers" : [
-        {
-          "fill" : "system-light",
-          "image-name" : "play.tv.fill.svg",
-          "name" : "play.tv.fill",
-          "position" : {
-            "scale" : 0.4,
-            "translation-in-points" : [
-              0,
-              64.39512500000001
-            ]
-          }
-        },
         {
           "fill-specializations" : [
             {
-              "value" : {
-                "linear-gradient" : [
-                  "extended-srgb:0.38039,0.33333,0.96078,1.00000",
-                  "extended-srgb:0.00000,0.53333,1.00000,1.00000"
-                ],
-                "orientation" : {
-                  "start" : {
-                    "x" : 0.5000000000000002,
-                    "y" : -0.4659727594339623
-                  },
-                  "stop" : {
-                    "x" : 0.5000000000000002,
-                    "y" : 1.451597995283019
-                  }
-                }
-              }
+              "value" : "system-dark"
             },
             {
               "appearance" : "dark",
               "value" : "system-dark"
+            },
+            {
+              "appearance" : "tinted",
+              "value" : "system-light"
             }
           ],
-          "image-name" : "tv.fill.svg",
+          "image-name" : "music.note.list.png",
+          "name" : "music.note.list",
+          "position-specializations" : [
+            {
+              "value" : {
+                "scale" : 0.2,
+                "translation-in-points" : [
+                  0,
+                  -32
+                ]
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "scale" : 0.45,
+                "translation-in-points" : [
+                  0,
+                  -7.2000000000000455
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "fill-specializations" : [
+            {
+              "value" : "system-light"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "system-light"
+            },
+            {
+              "appearance" : "tinted",
+              "value" : "system-dark"
+            }
+          ],
+          "hidden-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : true
+            }
+          ],
+          "image-name" : "tv.fill.png",
           "name" : "tv.fill",
           "position" : {
             "scale" : 0.4,
             "translation-in-points" : [
               0,
-              64.39512500000001
+              0
+            ]
+          }
+        }
+      ],
+      "lighting" : "combined",
+      "refractivity" : {
+        "depth" : 0,
+        "enabled" : false,
+        "strength" : 0.5
+      },
+      "shadow" : {
+        "kind" : "none",
+        "opacity" : 0.5
+      },
+      "translucency-specializations" : [
+        {
+          "value" : {
+            "enabled" : true,
+            "value" : 1
+          }
+        },
+        {
+          "appearance" : "tinted",
+          "value" : {
+            "enabled" : false,
+            "value" : 1
+          }
+        }
+      ]
+    },
+    {
+      "hidden-specializations" : [
+        {
+          "appearance" : "tinted",
+          "value" : true
+        }
+      ],
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "display-p3:0.00784,0.03922,0.96094,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "display-p3:0.19445,0.21131,0.96094,1.00000"
+              }
+            }
+          ],
+          "hidden" : false,
+          "image-name" : "tv.fill.png",
+          "name" : "tv.fill",
+          "position" : {
+            "scale" : 0.4,
+            "translation-in-points" : [
+              0,
+              0
             ]
           }
         }
       ],
       "shadow" : {
         "kind" : "layer-color",
-        "opacity" : 0.6
+        "opacity" : 0.2
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.2
-      }
-    },
-    {
-      "blur-material" : 0.5,
-      "layers" : [
-        {
-          "fill" : {
-            "solid" : "extended-gray:1.00000,0.75000"
-          },
-          "image-name" : "rectangle.fill.svg",
-          "name" : "rectangle.fill",
-          "position" : {
-            "scale" : 0.35,
-            "translation-in-points" : [
-              0,
-              -60.60487499999999
-            ]
-          }
-        }
-      ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.6
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.2
-      }
-    },
-    {
-      "blur-material" : 0.5,
-      "layers" : [
-        {
-          "fill" : {
-            "solid" : "extended-gray:1.00000,0.50000"
-          },
-          "image-name" : "rectangle.fill.svg",
-          "name" : "rectangle.fill",
-          "position" : {
-            "scale" : 0.25,
-            "translation-in-points" : [
-              0,
-              -168.9
-            ]
-          }
-        }
-      ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.6
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.2
+        "value" : 0.3
       }
     }
   ],

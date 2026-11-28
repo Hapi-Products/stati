@@ -11,10 +11,24 @@ struct AppUpdate: Identifiable {
     let title: String
     let highlights: [Highlight]
     let details: [String]
-    static let current = AppUpdate(id: 79, title: "A clearer File Providers screen", highlights: [
-        Highlight(title: "See your computer and Drive folder", detail: "The selected computer is at the top. Approve a folder or add an account from the Google Drive card.", icon: "externaldrive")
+    static let current = AppUpdate(id: 83, title: "New Stați icon", highlights: [
+        Highlight(title: "A new look on your Home Screen", detail: "Stați uses the new layered icon in light, dark, and tinted appearances.", icon: "app.badge.checkmark")
     ], details: [])
     static let previous: [AppUpdate] = [
+        AppUpdate(id: 82, title: "Stați name and app icon", highlights: [
+        Highlight(title: "Find Stați on your Home Screen", detail: "The beta shows the Stați name and uses the layered Stați icon.", icon: "app.badge.checkmark")
+    ], details: []),
+        AppUpdate(id: 81, title: "Connect with Ilumin8", highlights: [
+        Highlight(title: "Join Ilumin8 with your profile", detail: "Scan the Ilumin8 clicker QR from Add computer, confirm sharing your profile, then wait for approval on the computer.", icon: "qrcode.viewfinder"),
+        Highlight(title: "Choose a file provider", detail: "Open Google Drive or Native Files from the provider grid. Switch computers beneath the File Providers title.", icon: "square.grid.2x2")
+    ], details: []),
+        AppUpdate(id: 80, title: "File Providers in native Settings style", highlights: [
+        Highlight(title: "Switch computers from the title", detail: "Tap the name below File Providers, just like on Send.", icon: "desktopcomputer"),
+        Highlight(title: "Search in Google Drive", detail: "When choosing a folder, search your signed-in Google Drive to find it.", icon: "magnifyingglass")
+    ], details: []),
+        AppUpdate(id: 79, title: "A clearer File Providers screen", highlights: [
+        Highlight(title: "See your computer and Drive folder", detail: "The selected computer is at the top. Approve a folder or add an account from the Google Drive card.", icon: "externaldrive")
+    ], details: []),
         AppUpdate(id: 78, title: "Find the approved Drive folder", highlights: [
         Highlight(title: "Open the matching folder", detail: "When you add a Google account, the picker shows the folder your administrator approved.", icon: "folder.badge.checkmark")
     ], details: []),

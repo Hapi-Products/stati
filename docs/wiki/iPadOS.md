@@ -1,6 +1,8 @@
 # Stați Worship for iPad
 
-**Updated on** November 14, 2026 · **Updated by** Codex for Stați
+**Updated on** November 28, 2026 · **Updated by** Codex for Stați
+
+Development build 83 uses the new layered Stați app icon.
 
 Stați Worship brings together **Recents**, **Groups**, **Browse**, and **Service**. The computer you select and your church role determine the material you can open.
 
@@ -43,11 +45,11 @@ If you can manage notes, open a song and choose **Reader options (•••) →
 
 ### Choose from an approved Google Drive folder
 
-Direct Drive import is in development. It requires the updated server and Google OAuth configuration. The Files picker steps above remain available.
+Open **Features → File Providers**. In development build 81, tap the computer name below the title to select the presentation computer. Open the **Google Drive** tile, then under **Google Accounts**, tap **Add Google Account**. Use Google’s picker to search your signed-in Drive and select the approved folder for that computer. While the Google project is in Testing, use a Google account listed under Test users. Check **Google Accounts** for the number of linked accounts.
 
-An administrator opens **Song requests and uploads**, approves a shared folder named **Statsi Music** for the selected computer, and turns on **Allow worship member uploads**. An approved worship member chooses **Choose from Google Drive**, grants access to one file inside the approved folder, and taps **Send Drive attachment** to send a copy. After the computer receives it, the member taps **Submit song request**. The existing service review determines whether the team adds the song.
+Administrators approve the shared folder and set account limits per person on iPhone. On iPad, open **Service → Song requests and uploads** and tap **Choose from Google Drive**. Choose a file inside the approved folder, then tap **Send Drive attachment**. After the computer receives it, tap **Submit song request** for review. [iPhone administrator setup](https://github.com/Hapi-Products/stati/wiki/iPhone#manage-file-provider-access)
 
-Direct import accepts downloadable PDF, PPTX, DOCX and text files up to 12 MB. The Google account must already be able to open the file. An administrator can turn off member uploads or disconnect the folder in **Google Drive**. Existing requests stay available.
+Direct import accepts downloadable PDF, PPTX, DOCX and text files up to 12 MB. The Google account must already be able to open the file. If it has an available account slot, the first import also links the Google account. Changing access on iPhone preserves earlier song requests.
 
 ## Lead or follow a live service
 
@@ -104,3 +106,9 @@ Open **Account → Worship → Groups**. If you own the group or are an administ
 Open your account, then **Features** for reader, library, and update controls or **Worship** for group choices. The account header shows your name and photo. Find the app version in **Settings → Apps → Stazi Beta** on the development build or **Settings → Apps → Stați Worship** on the regular build. In Stazi Beta, turn on **Developer Mode** in Features to use Stați shortcuts on iPadOS 27.3 or later. Open **Account → Diagnostics** inside Stați to review or copy the last 24 hours of errors. [Siri commands](https://github.com/Hapi-Products/stati/wiki/Siri-and-Shortcuts) · [Report a problem](https://github.com/Hapi-Products/stati/wiki/Troubleshooting#report-a-problem-on-iphone-or-ipad)
 
 [Song reader tips](https://github.com/Hapi-Products/stati/wiki/Song-Reader) · [Worship settings walkthrough](https://github.com/Hapi-Products/stati/wiki/Worship-Settings) · [Tablet apps](https://github.com/Hapi-Products/stati/wiki/Tablet-Apps)
+
+## File provider library in build 81
+
+**Features → File Providers** shows a grid of Google Drive and Native Files tiles using the Stați appearance. Choose the destination computer beneath the navigation title. Native Files opens Apple’s file picker and previews the selected document. Google Drive opens account and approved-folder settings. Dropbox and TurboScan are planned and are not available yet.
+
+The signed build has passed compilation and scanner tests. Build 81 is installed on the development iPhone and iPad. Signed-in Google Picker and the full Ilumin8 clicker workflow still require a device check.

@@ -53,7 +53,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan a Stați computer QR code or a paper document to share with your ministry group.</string>
+	<string>Scan Stați computer and Ilumin8 clicker QR codes.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

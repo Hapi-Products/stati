@@ -38,6 +38,7 @@ struct SendView: View {
     private var unclaimedSongID: String? { store.uploads.jobs.first(where: \.offersSongCopy)?.id }
 
     var body: some View {
+        @Bindable var store = store
         List {
             if !connectionMessage.isEmpty {
                 NoticeView(text: connectionMessage)
@@ -103,7 +104,8 @@ struct SendView: View {
         .navigationTitle("Send").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                SendComputerPicker(receivers: receivers, statusKnown: receiversKnown) { connectingComputer = true }
+                ComputerNavigationTitle(title: "Send", selection: $store.selectedComputer,
+                                        receivers: receivers, statusKnown: receiversKnown) { connectingComputer = true }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Menu("Add material", systemImage: "plus") {

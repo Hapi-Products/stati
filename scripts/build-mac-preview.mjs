@@ -11,7 +11,7 @@ import {assertPackagedPaths,assertPackageMetadata,requiredWindowsRuntimeFiles,as
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // CloudDocs can suspend cold reads of thousands of tiny dependency files.
 // Build from an independent local staging folder using the unchanged lockfile.
-const inputs=['desktop','public','src/shared','vendor/propresenter-7.11/LICENSE','vendor/propresenter-7.11/SOURCE.md','vendor/tesseract-data/LICENSE','vendor/tesseract-data/SOURCE.json','scripts/build-mac-preview.mjs','scripts/verify-preview-artifacts.mjs','package.json','package-lock.json'];
+const inputs=['desktop','public','src/shared','ios/Stati/Stati.icon','vendor/propresenter-7.11/LICENSE','vendor/propresenter-7.11/SOURCE.md','vendor/tesseract-data/LICENSE','vendor/tesseract-data/SOURCE.json','scripts/build-mac-preview.mjs','scripts/verify-preview-artifacts.mjs','package.json','package-lock.json'];
 const requiredRuntime=['desktop/main.cjs','desktop/preload.cjs','desktop/renderer.js','desktop/index.html','desktop/mac.css','desktop/build/prepare.html','desktop/build/offline.html','desktop/offline-preload.cjs','desktop/offline-service.cjs','desktop/offline-window.cjs','desktop/service-desk-ipc.cjs','desktop/service-output.cjs','desktop/audio-preparation.cjs','src/shared/service-arrangement.js','src/shared/song-ending-style.js','src/shared/file-name.js','node_modules/jszip/lib/index.js','node_modules/protobufjs/light.js','node_modules/file-type/package.json','node_modules/pptxgenjs/package.json'];
 export async function sha256(file){const hash=createHash('sha256');for await(const chunk of createReadStream(file))hash.update(chunk);return hash.digest('hex');}
 export function sourceInput(relative,runtimeFiles){
