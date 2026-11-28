@@ -32,7 +32,7 @@ function activeSelectionGuard(authority:OperatorDeviceContext&{userId:string;sel
   WHERE selected.device_id=? AND selected.user_id=? AND selected.selection_hash=? ${authority.proofKind?'AND selected.proof_kind=? AND selected.ministry_role IS ?':''}
   AND selected.admin_session_hash IS CASE WHEN selected.proof_kind='member' THEN NULL ELSE ? END
   AND selected.status='active' AND selected.expires_at>? AND station.token_hash=? AND station.revoked_at IS NULL
-  AND station.operator_id=selected.user_id AND operator.status='active' AND NOT EXISTS(SELECT 1 FROM user_ministry_roles hiddenPastor WHERE hiddenPastor.user_id=operator.id AND hiddenPastor.role IN ('pastor','commenter')) AND owner.status='active'
+  AND station.operator_id=selected.user_id AND operator.status='active' AND NOT EXISTS(SELECT 1 FROM user_ministry_roles hiddenPastor WHERE hiddenPastor.user_id=operator.id AND (hiddenPastor.role IN ('pastor','commenter') OR (hiddenPastor.role='mixer' AND operator.role<>'admin'))) AND owner.status='active'
   AND ((selected.proof_kind='member' AND operator.role='member' AND selected.admin_session_hash IS NULL AND selected.ministry_role IS NULL AND NOT EXISTS(SELECT 1 FROM user_ministry_roles WHERE user_id=operator.id))
    OR (selected.proof_kind IN ('pin','passkey') AND ((operator.role='admin' AND selected.ministry_role IS NULL)
     OR (selected.proof_kind='passkey' AND operator.role='member' AND ((selected.ministry_role IS NULL AND NOT EXISTS(SELECT 1 FROM user_ministry_roles WHERE user_id=operator.id)) OR EXISTS(SELECT 1 FROM user_ministry_roles ministry WHERE ministry.user_id=operator.id AND ministry.role=selected.ministry_role))))
@@ -62,7 +62,7 @@ function issueSelection(env:Env,context:OperatorDeviceContext,{userId,selectionH
  const expectedRole=baseRole||(kind==='member'||ministryRole?'member':'admin');
  return env.DB.prepare(`INSERT INTO operator_selections(device_id,user_id,selection_hash,proof_kind,status,admin_session_hash,unlock_hash,expires_at,created_at,ministry_role)
  SELECT station.id,operator.id,?,?,?,?,?,?,?,? FROM devices station JOIN users owner ON owner.id=station.owner_id JOIN users operator ON operator.id=?
- WHERE station.id=? AND station.token_hash=? AND station.revoked_at IS NULL AND owner.status='active' AND operator.status='active' AND NOT EXISTS(SELECT 1 FROM user_ministry_roles hiddenPastor WHERE hiddenPastor.user_id=operator.id AND hiddenPastor.role IN ('pastor','commenter')) AND operator.role=?
+ WHERE station.id=? AND station.token_hash=? AND station.revoked_at IS NULL AND owner.status='active' AND operator.status='active' AND NOT EXISTS(SELECT 1 FROM user_ministry_roles hiddenPastor WHERE hiddenPastor.user_id=operator.id AND (hiddenPastor.role IN ('pastor','commenter') OR (hiddenPastor.role='mixer' AND operator.role<>'admin'))) AND operator.role=?
  ${ministryRole?'AND EXISTS(SELECT 1 FROM user_ministry_roles ministry WHERE ministry.user_id=operator.id AND ministry.role=?)':expectedRole==='member'?'AND NOT EXISTS(SELECT 1 FROM user_ministry_roles WHERE user_id=operator.id)':''}
  ${pin?'AND EXISTS(SELECT 1 FROM account_pins pin WHERE pin.user_id=operator.id AND pin.salt=? AND pin.digest=?)':''}
  ON CONFLICT(device_id) DO UPDATE SET user_id=excluded.user_id,selection_hash=excluded.selection_hash,proof_kind=excluded.proof_kind,status=excluded.status,admin_session_hash=excluded.admin_session_hash,unlock_hash=excluded.unlock_hash,expires_at=excluded.expires_at,created_at=excluded.created_at,ministry_role=excluded.ministry_role`)
@@ -101,7 +101,7 @@ export async function selectPinOperator(env:Env,context:OperatorDeviceContext,us
 export async function beginPhoneOperator(env:Env,context:OperatorDeviceContext,userId:string,challenge:string):Promise<PendingSelection>{
  if(typeof challenge!=='string'||challenge.length<16||challenge.length>1024)throw new HttpError(400,'A new server passkey challenge is required.');
  const person=await env.DB.prepare("SELECT u.role,m.role AS ministry_role FROM users u LEFT JOIN user_ministry_roles m ON m.user_id=u.id WHERE u.id=? AND u.status='active'").bind(userId).first<{role:'member'|'admin';ministry_role:MinistryRole|null}>();
- if(!person||['pastor','commenter'].includes(person.ministry_role??''))throw unavailable();
+ if(!person||['pastor','commenter'].includes(person.ministry_role??'')||person.role!=='admin'&&person.ministry_role==='mixer')throw unavailable();
  const ministryRole=person.role==='admin'?null:person.ministry_role;
  const lease=token(),raw=token(),[selectionHash,unlockHash]=await Promise.all([hash(lease),hash(raw)]),time=now(),expiresAt=time+phoneSeconds,guard=selectionExists(context,selectionHash);
  const results=await env.DB.batch([
@@ -119,7 +119,7 @@ function pendingGuard(context:OperatorDeviceContext,userId:string,selectionHash:
  JOIN devices station ON station.id=selected.device_id JOIN users owner ON owner.id=station.owner_id JOIN users operator ON operator.id=selected.user_id
  JOIN operator_unlocks challenge ON challenge.token_hash=selected.unlock_hash AND challenge.device_id=selected.device_id AND challenge.user_id=selected.user_id
  WHERE selected.device_id=? AND selected.user_id=? AND selected.selection_hash=? AND selected.unlock_hash=? AND selected.proof_kind='passkey' AND selected.status='pending'
- AND selected.expires_at>? AND challenge.expires_at>? AND station.token_hash=? AND station.revoked_at IS NULL AND owner.status='active' AND operator.status='active' AND NOT EXISTS(SELECT 1 FROM user_ministry_roles hiddenPastor WHERE hiddenPastor.user_id=operator.id AND hiddenPastor.role IN ('pastor','commenter'))
+ AND selected.expires_at>? AND challenge.expires_at>? AND station.token_hash=? AND station.revoked_at IS NULL AND owner.status='active' AND operator.status='active' AND NOT EXISTS(SELECT 1 FROM user_ministry_roles hiddenPastor WHERE hiddenPastor.user_id=operator.id AND (hiddenPastor.role IN ('pastor','commenter') OR (hiddenPastor.role='mixer' AND operator.role<>'admin')))
  AND ((operator.role='admin' AND selected.ministry_role IS NULL) OR (operator.role='member' AND ((selected.ministry_role IS NULL AND NOT EXISTS(SELECT 1 FROM user_ministry_roles WHERE user_id=operator.id)) OR EXISTS(SELECT 1 FROM user_ministry_roles ministry WHERE ministry.user_id=operator.id AND ministry.role=selected.ministry_role))))`,params:[context.deviceId,userId,selectionHash,unlockHash,time,time,context.deviceTokenHash]};}
 
 /** Returns null only while this exact live phone ceremony awaits approval.

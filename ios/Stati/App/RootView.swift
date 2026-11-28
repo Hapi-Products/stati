@@ -12,6 +12,8 @@ struct RootView: View {
     @State private var libraryQuery = ""
     @State private var searchPresented = false
     @State private var showingWhatsNew = false
+    @State private var mixerScanner = false
+    @State private var mixerAccount = false
     @AppStorage("nativeReleaseNotes.lastSeenBuild") private var lastSeenBuild = ""
     @AppStorage("nativeReleaseNotes.automaticOnIPad") private var automaticUpdatesOnIPad = true
     @State private var libraryArea = "songs"
@@ -97,7 +99,7 @@ struct RootView: View {
                 #if DEBUG && targetEnvironment(simulator)
                 if NativeReview.route != nil { return }
                 #endif
-                guard scenePhase == .active, let owner = store.me?.id, store.api.signedIn else { return }
+                guard scenePhase == .active, let owner = store.me?.id, store.api.signedIn, !store.isMixer else { return }
                 let epoch = store.accountEpoch
                 await TaskEventFeed(api: store.api).run(isCurrent: { store.me?.id == owner && store.accountEpoch == epoch && store.api.signedIn && scenePhase == .active }, invalidate: { store.workspaceInvalidated($0) }, connected: { live in if store.me?.id == owner && store.accountEpoch == epoch { store.workspaceLive = live } })
             }
@@ -109,7 +111,7 @@ struct RootView: View {
     }
     private func checkReleaseNotes() {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        guard !IPadRoleAccess.isBlocked(ministryRole: store.me?["ministryRole"].text ?? "", isPad: isPad) else { return }
+        guard !store.isMixer, !IPadRoleAccess.isBlocked(ministryRole: store.me?["ministryRole"].text ?? "", isPad: isPad) else { return }
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
         showingWhatsNew = ReleaseNotesPolicy.shouldPresent(isIPad: isPad, automaticOnIPad: automaticUpdatesOnIPad, lastSeen: lastSeenBuild, current: build)
         if !showingWhatsNew { lastSeenBuild = build }
@@ -122,13 +124,29 @@ struct RootView: View {
                 if person["status"].text != "active" {
                     NavigationStack { ContentUnavailableView("Waiting for approval", systemImage: "person.badge.clock", description: Text("Your church administrator needs to approve your account.")).toolbar { Button("Sign out") { Task { await store.signOut() } } } }
                 } else {
-                    if IPadRoleAccess.isBlocked(ministryRole: person["ministryRole"].text, isPad: UIDevice.current.userInterfaceIdiom == .pad) { IPadAccessUnavailableView(store: store) }
+                    let role = store.isAdmin && person["ministryRole"].text == "mixer" ? "admin" : person["ministryRole"].text
+                    if IPadRoleAccess.isBlocked(ministryRole: role, isPad: UIDevice.current.userInterfaceIdiom == .pad) { IPadAccessUnavailableView(store: store) }
+                    else if store.isMixer { mixerView }
                     else if store.isCommenter { CommenterRootView(store: store).id(store.accountEpoch) }
                     else if UIDevice.current.userInterfaceIdiom == .pad { IPadWorkspaceView(store: store).id(store.accountEpoch) }
                     else { mainTabs.id(store.accountEpoch) }
                 }
             } else { SignInView() }
         }
+    }
+    private var mixerView: some View {
+        NavigationStack {
+            ContentUnavailableView {
+                Label("Ilumin8 remote", systemImage: "music.microphone")
+            } description: {
+                Text("Pair with the presentation computer to follow the service and control approved slides.")
+            } actions: {
+                Button("Scan Ilumin8 code", systemImage: "qrcode.viewfinder") { mixerScanner = true }.buttonStyle(.borderedProminent)
+            }
+            .toolbar { Button("Account", systemImage: "person.crop.circle") { mixerAccount = true } }
+        }
+        .sheet(isPresented: $mixerScanner) { ConnectComputerView(clickerOnly: true) }
+        .sheet(isPresented: $mixerAccount) { NavigationStack { AccountView() } }
     }
     private var searchPrompt: String { libraryArea == "services" ? "Search services" : libraryArea == "groups" ? "Search shared files" : "Search songs or lyrics" }
     private var mainTabs: some View {

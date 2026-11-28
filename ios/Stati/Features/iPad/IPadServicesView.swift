@@ -6,8 +6,10 @@ struct IPadServicesView: View {
     @State private var loading = false
     @State private var message = ""
     @State private var query = ""
+    @State private var followingIlumin8 = false
     var body: some View {
         List {
+            Button("Follow Ilumin8 service", systemImage: "qrcode.viewfinder") { followingIlumin8 = true }
             ForEach(plans.filter { !$0["archived"].flag && (query.isEmpty || $0.title.localizedStandardContains(query) || $0["date"].text.localizedStandardContains(query)) }) { plan in
                 NavigationLink(value: IPadSidebarRoute.service(plan.id)) { VStack(alignment: .leading, spacing: 5) { Text(plan.title).font(.headline); Text(plan["date"].text + " · " + plan["time"].text + " · \(plan["songs"].items.count) songs").font(.footnote).foregroundStyle(Color.statiSecondary) } }
             }
@@ -15,6 +17,7 @@ struct IPadServicesView: View {
             if !loading && plans.isEmpty && message.isEmpty { ContentUnavailableView("No services yet", systemImage: "calendar") }
             NoticeView(text: message)
         }.navigationTitle("Service").navigationBarTitleDisplayMode(.large)
+            .sheet(isPresented: $followingIlumin8) { ConnectComputerView() }
             .searchable(text: $query, placement: .toolbar, prompt: "Search services").searchToolbarBehavior(.minimize)
             .onChange(of: store.serviceChangeRevision) { Task { await load() } }
             .task(id: store.accountEpoch.uuidString + store.selectedComputer) { await load() }.refreshable { await load() }

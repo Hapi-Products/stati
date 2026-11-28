@@ -39,12 +39,12 @@ final class AppStore {
     func tasksInvalidated() {
         guard me != nil, api.signedIn else { return }
         lastTaskChange = nil; taskChangeRevision += 1; taskBadgeRefresh?.cancel()
-        if isCommenter { taskCount = 0; return }
+        if isCommenter || isMixer { taskCount = 0; return }
         taskBadgeRefresh = Task { do { try await Task.sleep(for: .milliseconds(150)); await refreshTaskCount() } catch { } }
     }
     func refreshTaskCount() async {
         let owner = me?.id, epoch = accountEpoch, revision = taskChangeRevision
-        guard owner != nil, api.signedIn, !isCommenter else { return }
+        guard owner != nil, api.signedIn, !isCommenter, !isMixer else { return }
         do {
             let value = try await api.request("/tasks?offset=0")
             try Task.checkCancellation()
@@ -107,6 +107,7 @@ final class AppStore {
         do { let saved = try DraftStorage.load(userID: userID); taskDrafts = saved.tasks; serviceDrafts = saved.services; sendDraft = saved.send } catch { preserveUnreadableDraft = true; draftWarning = "Your saved drafts could not be opened. The existing files have been kept." }
     }
     var isCommenter: Bool { me?["role"].text != "admin" && me?["ministryRole"].text == "commenter" }
+    var isMixer: Bool { !isAdmin && me?["ministryRole"].text == "mixer" }
     var canCommentSongs: Bool { isAdmin || me?["capabilities"]["commentSongs"].flag == true }
     var canReadSongs: Bool { me?["capabilities"]["readSongs"].flag == true }
     var canPlan: Bool { me?["capabilities"]["planServices"].flag == true }

@@ -22,7 +22,7 @@ const audit=(id:string)=>env.DB.prepare('SELECT actor_id,action FROM audit WHERE
 
 it.each(ministryRoles)('exposes %s without replacing the base member role',async role=>{
  const member=await person('member',role),response=await call('/me',{actor:member});expect(response.status).toBe(200);
- expect(await response.json()).toMatchObject({user:{role:'member',ministryRole:role,effectiveRole:role,requiresUnlock:true,capabilities:{readSongs:true,planServices:role!=='pastor'&&role!=='commenter',editLyrics:false,manageTeam:false,manageWorship:role==='worship_leader',sendFiles:role!=='commenter'}}});
+ expect(await response.json()).toMatchObject({user:{role:'member',ministryRole:role,effectiveRole:role,requiresUnlock:true,capabilities:{readSongs:role!=='mixer',planServices:['worship_leader','worship_member','choir_director'].includes(role),editLyrics:false,manageTeam:false,manageWorship:role==='worship_leader',sendFiles:!['commenter','mixer'].includes(role)}}});
  expect((await current(member.id))?.role).toBe('member');
 });
 it('keeps base administrator authority independent of a ministry assignment',async()=>{
@@ -99,7 +99,8 @@ it('capability guards fence an already-read authenticated session when its minis
 
 it.each([null,...ministryRoles] as const)('keeps slide creation native-only for an active %s member',async role=>{
  const web=ministryCapabilities({role:'member',status:'active'},role),native=ministryCapabilities({role:'member',status:'active'},role,{native:true});
- expect(web.createSlides).toBe(false);expect(web.editLyrics).toBe(false);expect(native.createSlides).toBe(role!=='pastor'&&role!=='commenter');expect(native.readSongs).toBe(role!=='pastor'&&role!=='commenter');expect(native.editLyrics).toBe(false);expect(native.manageTeam).toBe(false);expect(native.planServices).toBe(role!=='pastor'&&role!=='commenter'&&web.planServices);
+ const canUseLegacyOperator=role===null||!['pastor','commenter','mixer'].includes(role);
+ expect(web.createSlides).toBe(false);expect(web.editLyrics).toBe(false);expect(native.createSlides).toBe(canUseLegacyOperator);expect(native.readSongs).toBe(canUseLegacyOperator);expect(native.editLyrics).toBe(false);expect(native.manageTeam).toBe(false);expect(native.planServices).toBe(canUseLegacyOperator&&web.planServices);
  const member=await person('member',role),response=await call('/me',{actor:member});expect(await response.json()).toMatchObject({user:{capabilities:{createSlides:false,editLyrics:false}}});
  await expect(requireMinistryCapability(new Request('http://localhost:8787/',{headers:{Cookie:member.cookie}}),env,'createSlides')).rejects.toMatchObject({status:403});
 });

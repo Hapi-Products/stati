@@ -31,3 +31,11 @@ In the app, open your profile or account and select the default computer. You ca
 If a code expires, generate a new one at the source. If the computer is missing after approval, refresh the list with the same account that requested access.
 
 [Phone apps](https://github.com/Hapi-Products/stati/wiki/Phone-Apps) · [Troubleshooting](https://github.com/Hapi-Products/stati/wiki/Troubleshooting)
+
+## Follow an Ilumin8 service
+
+The source preview adds **Service → Follow Ilumin8 service** on Stați iPad. Scan an Ilumin8 clicker code, review the computer address and ask the operator to approve the connection. The companion displays the active Ilumin8 running order and follows the current slide and lyrics.
+
+A verified pastor with schedule access can add an exact Bible passage to the running order. Administrators can assign the **Mixer** role in Stați Team. An approved Mixer can follow the active service and take a scheduled song or passage live when the operator grants slide control. Mixers use the iPhone or web scanner.
+
+The source preview requires the matching Stați server and Ilumin8 desktop versions. Physical-device testing is pending.

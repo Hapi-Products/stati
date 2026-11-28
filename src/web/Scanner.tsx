@@ -4,7 +4,7 @@ import { clickerBinding, clickerWithProfile, parseIlumin8ClickerLink, type Ilumi
 
 import { post } from './api';
 
-export function Scanner() {
+export function Scanner({ clickerOnly = false }: { clickerOnly?: boolean }) {
     const [open, setOpen] = useState(false);
     const [error, setError] = useState('');
     const [link, setLink] = useState('');
@@ -14,6 +14,10 @@ export function Scanner() {
 
     function follow(value: string) {
         const clickerLink = parseIlumin8ClickerLink(value);
+        if (clickerOnly && !clickerLink?.stationId) {
+            setError('Scan an Ilumin8 clicker code that uses your Stați account.');
+            return;
+        }
         if (clickerLink) {
             setOpen(false);
             setError('');
@@ -77,7 +81,7 @@ export function Scanner() {
     }, [open]);
 
     return <section className="card">
-        <h2>Connect with a code</h2>
+        <h2>{clickerOnly ? 'Connect to Ilumin8' : 'Connect with a code'}</h2>
         {clicker ? <div aria-live="polite">
             <h3>Open Ilumin8 clicker?</h3>
             <p><strong>{clicker.computerAddress}</strong></p>
@@ -92,7 +96,7 @@ export function Scanner() {
         </div> : <>
             <button className="button primary" onClick={() => { setError(''); setOpen(!open); }}>{open ? 'Stop camera' : 'Scan QR code'}</button>
             {open && <video ref={video} autoPlay muted playsInline style={{ width: '100%', maxHeight: 320 }} />}
-            <p>Paste the code after /send/ in the computer’s link, or scan an Ilumin8 clicker QR.</p>
+            <p>{clickerOnly ? 'Scan or paste the clicker invitation from the presentation computer.' : 'Paste the code after /send/ in the computer’s link, or scan an Ilumin8 clicker QR.'}</p>
             <form onSubmit={event => { event.preventDefault(); follow(link.trim()); }}>
                 <input aria-label="Receiver code or Ilumin8 link" placeholder="Paste code or link" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={link} onChange={event => setLink(event.target.value)} />
                 <button className="button">Connect</button>

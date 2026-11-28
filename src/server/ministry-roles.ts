@@ -2,7 +2,8 @@ import {z} from 'zod';
 import {cookie,hash,HttpError,now,type User} from './core';
 import {operatorSelectionGuard,requireSelectedOperator,type OperatorAuthority} from './operator-selection';
 
-export const ministryRoles=['worship_leader','worship_member','pastor','choir_director','commenter'] as const;
+const songRoles=['worship_leader','worship_member','pastor','choir_director','commenter'] as const;
+export const ministryRoles=[...songRoles,'mixer'] as const;
 export type MinistryRole=typeof ministryRoles[number];
 export type MinistryCapabilities={readSongs:boolean;commentSongs:boolean;planServices:boolean;createSlides:boolean;editLyrics:boolean;manageWorship:boolean;manageTeam:boolean;sendFiles:boolean};
 export type MinistryCapability=keyof MinistryCapabilities;
@@ -11,7 +12,7 @@ export type MinistryAuthority=Readonly<{
  kind:'session'|'operator';sessionHash:string|null;operator:OperatorAuthority|null;
 }>;
 export function ministryCapabilities(user:Pick<User,'role'|'status'>,ministryRole:MinistryRole|null,{native=false}:{native?:boolean}={}):MinistryCapabilities{
- const active=user.status==='active'&&(!native||ministryRole!=='pastor'&&ministryRole!=='commenter'),admin=active&&user.role==='admin';
+ const active=user.status==='active'&&(user.role==='admin'||ministryRole!=='mixer')&&(!native||ministryRole!=='pastor'&&ministryRole!=='commenter'),admin=active&&user.role==='admin';
  return{readSongs:active&&(native||admin||ministryRole!==null),commentSongs:active&&(admin||ministryRole!==null),planServices:active&&(admin||ministryRole==='worship_leader'||ministryRole==='worship_member'||ministryRole==='choir_director'),createSlides:active&&native,editLyrics:admin,manageWorship:active&&(admin||ministryRole==='worship_leader'),manageTeam:admin,sendFiles:active&&(admin||ministryRole!=='commenter')};
 }
 export function ministryProfile<T extends Pick<User,'role'|'status'>>(user:T,ministryRole:MinistryRole|null,context:{native?:boolean}={}){
@@ -34,7 +35,7 @@ export async function requireMinistryCapability(request:Request,env:Env,capabili
  if(!authority.capabilities[capability])throw new HttpError(403,'Your role does not allow this action.');
  return authority;
 }
-export const accountSongReadSql=`(actor.role='admin' OR ministry.role IN (${ministryRoles.map(role=>"'"+role+"'").join(',')}))`;
+export const accountSongReadSql=`(actor.role='admin' OR ministry.role IN (${songRoles.map(role=>"'"+role+"'").join(',')}))`;
 function capabilitySql(capability:MinistryCapability,authority:MinistryAuthority){
  switch(capability){
   case 'readSongs':return authority.kind==='operator'?"1=1":accountSongReadSql;
@@ -43,7 +44,7 @@ function capabilitySql(capability:MinistryCapability,authority:MinistryAuthority
   case 'planServices':return "(actor.role='admin' OR ministry.role IN ('worship_leader','worship_member','choir_director'))";
   case 'editLyrics':case 'manageTeam':return "actor.role='admin'";
   case 'manageWorship':return "(actor.role='admin' OR ministry.role='worship_leader')";
-  case 'sendFiles':return "(actor.role='admin' OR ministry.role IS NULL OR ministry.role<>'commenter')";
+  case 'sendFiles':return "(actor.role='admin' OR ministry.role IS NULL OR ministry.role NOT IN ('commenter','mixer'))";
   default:throw new HttpError(403,'Unknown capability.');
  }
 }
@@ -99,9 +100,11 @@ export async function changeMember(env:Env,authority:MinistryAuthority,targetId:
 
 export async function listMinistryMembers(request:Request,env:Env){
  const authority=await requireMinistryAuthority(request,env),guard=ministryAuthorityGuard(authority,'sendFiles');
+ const mobile=new URL(request.url).searchParams.get('view')==='mobile';
  const rows=await env.DB.prepare(`SELECT u.id,u.first_name,u.last_initial,u.role,u.status,u.photo_key IS NOT NULL AS has_photo,m.role AS ministry_role
   FROM users u LEFT JOIN user_ministry_roles m ON m.user_id=u.id WHERE ${guard.sql}
+  AND (?=0 OR u.role='admin' OR m.role IS NULL OR m.role<>'commenter')
   AND (u.status='active' OR (u.status='pending' AND (?='admin' OR (?='worship_leader' AND u.role='member' AND (m.role IS NULL OR m.role IN ('worship_leader','worship_member')))))) ORDER BY u.first_name,u.id`)
-  .bind(...guard.params,authority.user.role,authority.ministryRole).all<User&{has_photo:number;ministry_role:MinistryRole|null}>();
+  .bind(...guard.params,mobile?1:0,authority.user.role,authority.ministryRole).all<User&{has_photo:number;ministry_role:MinistryRole|null}>();
  return rows.results.map(({ministry_role,...row})=>ministryProfile(row,ministry_role));
 }

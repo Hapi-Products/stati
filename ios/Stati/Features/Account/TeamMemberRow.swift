@@ -31,7 +31,7 @@ struct TeamMemberRow: View {
             }
             Menu("Change role for \(member.personName)", systemImage: "person.badge.key") {
                 if store.isAdmin { Button("Member") { change("assign-role", .null) } }
-                ForEach(["worship_leader", "worship_member"] + (store.isAdmin ? ["choir_director", "pastor", "commenter"] : []), id: \.self) { role in
+                ForEach(["worship_leader", "worship_member"] + (store.isAdmin ? ["choir_director", "pastor", "commenter", "mixer"] : []), id: \.self) { role in
                     Button(role.replacingOccurrences(of: "_", with: " ").capitalized) { change("assign-role", .string(role)) }
                 }
                 if store.isAdmin {

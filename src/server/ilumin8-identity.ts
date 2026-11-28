@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {body,cookie,hash,HttpError,json,now,token,type Device,type User} from './core';
-import {ilumin8PairingKey} from './ilumin8-catalog';
+import {ilumin8MemberEligible,ilumin8OwnerEligible,ilumin8PairingKey} from './ilumin8-catalog';
+import {readMinistryRole,type MinistryRole} from './ministry-roles';
 import {MAX_PROFILE_BYTES,profilePhotoResponse} from './profile-photo';
 
 const challengeKind='ilumin8-participant';
@@ -17,7 +18,7 @@ async function connectedOwner(request:Request,env:Env,device:Device){
   "SELECT owner.id,owner.first_name,owner.last_initial,owner.photo_key FROM devices pc " +
   "JOIN users owner ON owner.id=pc.owner_id AND owner.status='active' " +
   "JOIN settings pairing ON pairing.key=? AND pairing.value='1' " +
-  'WHERE pc.id=? AND pc.owner_id=? AND pc.token_hash=? AND pc.revoked_at IS NULL'
+  `WHERE pc.id=? AND pc.owner_id=? AND pc.token_hash=? AND pc.revoked_at IS NULL AND ${ilumin8OwnerEligible('owner')}`
  ).bind(ilumin8PairingKey(device.id),device.id,device.owner_id,await hash(credential)).first<Profile>();
  if(!row)throw new HttpError(403,'Pair Ilumin8 with Stați to view the connected account.');
  return row;
@@ -44,11 +45,13 @@ export async function issueIlumin8Participant(request:Request,env:Env,actor:User
  const {stationId,binding}=await body(request,issueSchema,1024),time=now();
  const cookieValue=cookie(request,'stati_session');
  if(!cookieValue)throw new HttpError(401,'Sign in to Stați before sharing your profile.');
+ if(actor.role!=='admin'&&await readMinistryRole(env,actor.id)==='commenter')throw new HttpError(403,'Commenter accounts cannot connect to Ilumin8.');
  const active=await env.DB.prepare(
   "SELECT 1 FROM devices pc JOIN users owner ON owner.id=pc.owner_id AND owner.status='active' " +
-  "JOIN settings pairing ON pairing.key=? AND pairing.value='1' WHERE pc.id=? AND pc.revoked_at IS NULL " +
-  'AND NOT EXISTS(SELECT 1 FROM station_disconnections sd WHERE sd.device_id=pc.id AND sd.user_id=?)'
- ).bind(ilumin8PairingKey(stationId),stationId,actor.id).first();
+  `JOIN settings pairing ON pairing.key=? AND pairing.value='1' WHERE pc.id=? AND pc.revoked_at IS NULL AND ${ilumin8OwnerEligible('owner')} ` +
+  'AND NOT EXISTS(SELECT 1 FROM station_disconnections sd WHERE sd.device_id=pc.id AND sd.user_id=?) ' +
+  "AND NOT EXISTS(SELECT 1 FROM station_memberships sm WHERE sm.device_id=pc.id AND sm.user_id=? AND sm.status='denied')"
+ ).bind(ilumin8PairingKey(stationId),stationId,actor.id,actor.id).first();
  if(!active)throw new HttpError(404,'This Ilumin8 computer is no longer connected to Stați.');
  const key='ilumin8-profile:'+actor.id;
  const limit=await env.DB.prepare(
@@ -71,18 +74,23 @@ export async function redeemIlumin8Participant(request:Request,env:Env,device:De
  const issued=await env.DB.prepare(
   "DELETE FROM challenges WHERE id=? AND kind=? AND challenge=? AND expires_at>? AND json_extract(payload,'$.stationId')=?"+
   " AND EXISTS(SELECT 1 FROM devices pc JOIN users owner ON owner.id=pc.owner_id AND owner.status='active'"+
-  " JOIN settings pairing ON pairing.key=? AND pairing.value='1' WHERE pc.id=? AND pc.token_hash=? AND pc.revoked_at IS NULL)"+
+  ` JOIN settings pairing ON pairing.key=? AND pairing.value='1' WHERE pc.id=? AND pc.token_hash=? AND pc.revoked_at IS NULL AND ${ilumin8OwnerEligible('owner')})`+
   " AND EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id AND u.status='active'"+
-  " WHERE s.token_hash=json_extract(payload,'$.sessionHash') AND u.id=json_extract(payload,'$.actorId') AND s.expires_at>?"+
-  " AND NOT EXISTS(SELECT 1 FROM station_disconnections sd WHERE sd.device_id=? AND sd.user_id=u.id)) RETURNING payload"
- ).bind(await hash(ticket),challengeKind,binding,time,device.id,ilumin8PairingKey(device.id),device.id,await hash(credential),time,device.id).first<{payload:string}>();
+  ` WHERE s.token_hash=json_extract(payload,'$.sessionHash') AND u.id=json_extract(payload,'$.actorId') AND s.expires_at>? AND ${ilumin8MemberEligible('u')}`+
+  " AND NOT EXISTS(SELECT 1 FROM station_disconnections sd WHERE sd.device_id=? AND sd.user_id=u.id)"+
+  " AND NOT EXISTS(SELECT 1 FROM station_memberships sm WHERE sm.device_id=? AND sm.user_id=u.id AND sm.status='denied')) RETURNING payload"
+ ).bind(await hash(ticket),challengeKind,binding,time,device.id,ilumin8PairingKey(device.id),device.id,await hash(credential),time,device.id,device.id).first<{payload:string}>();
  if(!issued)throw new HttpError(410,'Your Stați identity code expired. Scan the clicker QR again.');
  const {actorId}=JSON.parse(issued.payload) as {actorId:string};
- const account=await env.DB.prepare("SELECT id,first_name,photo_key FROM users WHERE id=? AND status='active'")
-  .bind(actorId).first<Profile>();
+ const account=await env.DB.prepare(`SELECT u.id,u.first_name,u.photo_key,u.role,ministry.role AS ministryRole
+  FROM users u LEFT JOIN user_ministry_roles ministry ON ministry.user_id=u.id
+  WHERE u.id=? AND u.status='active' AND ${ilumin8MemberEligible('u')}`)
+  .bind(actorId).first<Profile&{role:User['role'];ministryRole:MinistryRole|null}>();
  if(!account)throw new HttpError(410,'This Stați account is no longer available.');
  const avatar=await participantAvatar(env,account.photo_key);
- return json({id:account.id,firstName:account.first_name,...(avatar?{avatar}:{})});
+ const mixer=account.role!=='admin'&&account.ministryRole==='mixer';
+ return json({id:account.id,firstName:account.first_name,...(avatar?{avatar}:{}),
+  ...(mixer?{mixer:true}:{}),...(mixer||account.ministryRole==='pastor'?{canAddScripture:true}:{})});
 }
 
 async function participantAvatar(env:Env,key:string|null){

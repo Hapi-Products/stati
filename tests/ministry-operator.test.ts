@@ -34,7 +34,7 @@ async function phone(f:Awaited<ReturnType<typeof fixture>>){
 }
 async function activated(f:Awaited<ReturnType<typeof fixture>>){const {pending,response}=await phone(f);expect((await f.call('/operator-unlock/'+pending.token+'/verify',{data:{response}})).status).toBe(200);const status=await f.call('/station/operator/unlock/status',{data:{userId:f.member,token:pending.token},lease:pending.lease});expect(status.status).toBe(200);return await status.json() as Selection;}
 
-it.each(ministryRoles.filter(role=>role!=='pastor'&&role!=='commenter'))('authenticates the %s phone passkey without granting administrator authority',async role=>{
+it.each(ministryRoles.filter(role=>role!=='pastor'&&role!=='commenter'&&role!=='mixer'))('authenticates the %s phone passkey without granting administrator authority',async role=>{
  const f=await fixture(role);expect((await f.call('/station/operator',{data:{userId:f.member}})).status).toBe(401);const selected=await activated(f);expect(selected.approved).toBe(true);expect(selected.proof).toBeTruthy();expect(selected.proof).not.toBe(selected.lease);
  const request=f.request('/station/placeholder',{lease:selected.lease,proof:selected.proof}),authority=await requireMinistryCapability(request,env,'readSongs',f.deviceId);expect(authority.ministryRole).toBe(role);expect(authority.kind).toBe('operator');expect(authority.operator?.proofKind).toBe('passkey');expect(await operatorVerified(request,env,f.deviceId)).toBe(false);
  const guard=ministryAuthorityGuard(authority,'readSongs');expect(await env.DB.prepare('SELECT 1 AS allowed WHERE '+guard.sql).bind(...guard.params).first()).toEqual({allowed:1});
@@ -102,8 +102,8 @@ it('native creation context still requires an approved computer membership and e
  await env.DB.prepare("UPDATE station_memberships SET status='denied' WHERE device_id=? AND user_id=?").bind(f.deviceId,f.member).run();expect((await f.call('/station/workspace',options)).status).toBe(403);
 });
 
-it('keeps commenters out of the computer operator picker and unlock flow',async()=>{
- const f=await fixture('commenter');await passkey(f.member);
+it.each(['commenter','mixer'] as const)('keeps %s accounts out of the legacy computer operator picker and unlock flow',async role=>{
+ const f=await fixture(role);await passkey(f.member);
  expect((await f.call('/station/operator/unlock',{data:{userId:f.member}})).status).toBe(403);
  await expect(selectMemberOperator(env,f.context,f.member)).rejects.toMatchObject({status:403});
  const state=await(await f.call('/station/state',{method:'GET'})).json() as {members:{id:string}[]};
