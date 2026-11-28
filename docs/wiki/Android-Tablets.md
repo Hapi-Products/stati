@@ -1,6 +1,8 @@
 # Stați for Android tablets
 
-**Updated on** November 11, 2026 · **Updated by** Codex for Stați
+**Updated on** November 28, 2026 · **Updated by** Codex for Stați
+
+The updated Android launcher uses the circular Stați icon supplied for this platform.
 
 Use the [Stați website](https://stati.ciani01.org) or the Android package provided by your church. The current Android source opens the same web experience on phones and tablets. Separate Android tablet editions for Worship and Pastor are planned.
 

@@ -7,4 +7,4 @@ Run `swift test --package-path ios` from the repository root for the Foundation 
 See the [root README](../README.md) and [development notes](../docs/development.md) for build commands, backend configuration, review-only simulator fixtures and verification boundaries. Nearby reader following, Share extensions and Live Activities remain future work; they are not shipped by this snapshot.
 
 
-Use the shared **Stazi Beta** scheme for a beta-branded build. It uses the same bundle identifier as the **Stati** scheme, so installing it updates the existing app and retains its data. The beta build uses a fixed blue icon and accent. Build the **Stati** scheme for the regular app with the icon picker.
+Use the shared **Stați Beta** scheme for a beta-branded build. It uses the same bundle identifier as the **Stati** scheme, so installing it updates the existing app and retains its data. The beta uses the layered Stați icon and a fixed blue accent. The Home Screen name is **Stați**. Build the **Stati** scheme for the regular app with the icon picker.

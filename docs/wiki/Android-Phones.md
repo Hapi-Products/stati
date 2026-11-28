@@ -1,6 +1,8 @@
 # Stați for Android phones
 
-**Updated on** November 11, 2026 · **Updated by** Codex for Stați
+**Updated on** November 28, 2026 · **Updated by** Codex for Stați
+
+The updated Android launcher uses the circular Stați icon supplied for this platform.
 
 Stați on Android uses the secure Stați web experience in a Trusted Web Activity. The Android test APK targets Android 9 or later. Check [Stați releases](https://github.com/markusciani/stati-releases/releases) for the build your church distributes.
 

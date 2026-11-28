@@ -8,7 +8,6 @@ final class GoogleDrivePicker: NSObject, ASWebAuthenticationPresentationContextP
     enum Selection {
         case file
         case folder
-        case approvedFolder(String)
     }
 
     private var session: ASWebAuthenticationSession?
@@ -41,12 +40,9 @@ final class GoogleDrivePicker: NSObject, ASWebAuthenticationPresentationContextP
         ]
         switch selection {
         case .file: break
-        case .folder, .approvedFolder:
+        case .folder:
             parameters["allow_folder_selection"] = "true"
             parameters["mimetypes"] = "application/vnd.google-apps.folder"
-        }
-        if case let .approvedFolder(id) = selection {
-            parameters["file_ids"] = id
         }
         url.queryItems = parameters.map { URLQueryItem(name: $0.key, value: $0.value) }
         anchor = window

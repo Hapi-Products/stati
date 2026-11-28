@@ -1,6 +1,8 @@
 # Stați for Mac
 
-**Updated on** November 11, 2026 · **Updated by** Codex for Stați
+**Updated on** November 28, 2026 · **Updated by** Codex for Stați
+
+New local macOS previews build the layered icon from the same Icon Composer bundle used on iPhone and iPad.
 
 Mac development previews use the shared desktop workspace, including the queue and available station controls. The project currently prepares local previews for Apple silicon. Use the release notes for the particular build you received.
 
