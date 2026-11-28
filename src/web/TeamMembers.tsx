@@ -3,7 +3,7 @@ import {Check,ShieldMinus,ShieldPlus,Trash2,UserRoundPen} from 'lucide-react';
 import {api,type Me,type Member,type MinistryRole} from './api';
 import './team-roles.css';
 
-const roleNames:Record<MinistryRole,string>={worship_leader:'Worship leader',worship_member:'Worship member',pastor:'Pastor',choir_director:'Choir director',commenter:'Commenter'};
+const roleNames:Record<MinistryRole,string>={worship_leader:'Worship leader',worship_member:'Worship member',pastor:'Pastor',choir_director:'Choir director',commenter:'Commenter',mixer:'Mixer'};
 const worshipRole=(role:MinistryRole|null|undefined)=>role==='worship_leader'||role==='worship_member';
 export function memberRoleLabel(member:Pick<Member,'role'|'ministryRole'>){return member.role==='admin'?'Administrator':member.ministryRole?roleNames[member.ministryRole]:'Member';}
 

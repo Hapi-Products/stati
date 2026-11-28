@@ -70,7 +70,7 @@ struct ProfileView: View {
         defer { loadingTeam = false }
         guard owner != nil else { return }
         do {
-            let result = try await store.api.request("/members").records
+            let result = try await store.api.request("/members?view=mobile").records
             try Task.checkCancellation()
             guard store.me?.id == owner else { return }
             members = result

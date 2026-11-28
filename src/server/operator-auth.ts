@@ -17,7 +17,7 @@ function legacyDeviceGuard(context:OperatorDeviceContext){return{sql:`EXISTS(SEL
  AND NOT EXISTS(SELECT 1 FROM operator_selections selected WHERE selected.device_id=station.id))`,params:[context.deviceId,context.deviceTokenHash]};}
 function legacyPersonGuard(context:OperatorDeviceContext,userId:string,role:'member'|'admin',pin?:VerifiedPin){
  const device=legacyDeviceGuard(context);
- return{sql:`${device.sql} AND EXISTS(SELECT 1 FROM users operator WHERE operator.id=? AND operator.status='active' AND operator.role=? AND NOT EXISTS(SELECT 1 FROM user_ministry_roles pastor WHERE pastor.user_id=operator.id AND pastor.role IN ('pastor','commenter'))
+ return{sql:`${device.sql} AND EXISTS(SELECT 1 FROM users operator WHERE operator.id=? AND operator.status='active' AND operator.role=? AND NOT EXISTS(SELECT 1 FROM user_ministry_roles pastor WHERE pastor.user_id=operator.id AND (pastor.role IN ('pastor','commenter') OR (pastor.role='mixer' AND operator.role<>'admin')))
  ${pin?'AND EXISTS(SELECT 1 FROM account_pins pin WHERE pin.user_id=operator.id AND pin.salt=? AND pin.digest=?)':''})`,params:[...device.params,userId,role,...(pin?[pin.salt,pin.digest]:[])]};
 }
 

@@ -4,6 +4,9 @@ import {accountSongReadSql} from './ministry-roles';
 
 const pairingPrefix='ilumin8-device:';
 export const ilumin8PairingKey=(id:string)=>pairingPrefix+id;
+export const ilumin8MemberEligible=(actor:string)=>`(${actor}.role='admin' OR NOT EXISTS(SELECT 1 FROM user_ministry_roles blocked WHERE blocked.user_id=${actor}.id AND blocked.role='commenter'))`;
+const notMixer=(actor:string)=>`(${actor}.role='admin' OR NOT EXISTS(SELECT 1 FROM user_ministry_roles blocked WHERE blocked.user_id=${actor}.id AND blocked.role='mixer'))`;
+export const ilumin8OwnerEligible=(actor:string)=>`${ilumin8MemberEligible(actor)} AND ${notMixer(actor)}`;
 const sourceLimit=100;
 const songLimit=40;
 const pageBytes=512*1024;
@@ -25,6 +28,20 @@ export function removeExpiredIlumin8Pairings(env:Env,time:number){
  )`).bind(pairingPrefix,time);
 }
 
+export async function claimComputerPairing(env:Env,userId:string,code:string){
+ const time=now();
+ const pending="pair_code=? AND pair_expires>? AND owner_id IS NULL AND revoked_at IS NULL";
+ const marker="EXISTS(SELECT 1 FROM settings WHERE key=?||devices.id AND value='1')";
+ const result=await env.DB.prepare(`UPDATE devices SET owner_id=?,pair_code=NULL WHERE ${pending}
+  AND EXISTS(SELECT 1 FROM users account WHERE account.id=? AND account.status='active' AND ${notMixer('account')} AND (NOT ${marker} OR ${ilumin8MemberEligible('account')}))
+  RETURNING id,name`).bind(userId,code,time,userId,pairingPrefix).first<{id:string;name:string}>();
+ if(result)return result;
+ const forbidden=await env.DB.prepare(`SELECT 1 FROM devices JOIN users account ON account.id=?
+  WHERE ${pending} AND (NOT ${notMixer('account')} OR (${marker} AND NOT ${ilumin8MemberEligible('account')}))`).bind(userId,code,time,pairingPrefix).first();
+ if(forbidden)throw new HttpError(403,'Your Stați role cannot claim this computer.');
+ throw new HttpError(410,'This pairing link expired or has already been used.');
+}
+
 const currentPairing=`
  FROM devices destination
  JOIN users actor ON actor.id=destination.owner_id AND actor.status='active'
@@ -39,7 +56,7 @@ async function pairingParams(request:Request,device:Device){
  return[ilumin8PairingKey(device.id),device.id,device.owner_id,await hash(authorization.slice(7))];
 }
 
-const destinationAccess=`SELECT destination.id,actor.id AS owner_id,${accountSongReadSql} AS can_read ${currentPairing}`;
+const destinationAccess=`SELECT destination.id,actor.id AS owner_id,${accountSongReadSql} AS can_read ${currentPairing} AND ${ilumin8OwnerEligible('actor')}`;
 
 const sourceAccess=`
  destination.can_read AND source.id<>destination.id AND source.revoked_at IS NULL

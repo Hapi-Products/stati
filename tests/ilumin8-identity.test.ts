@@ -77,3 +77,57 @@ it('serves the connected account photo without exposing its R2 key',async()=>{
  expect(new Uint8Array(await response.arrayBuffer())).toEqual(photo);
  expect((await call('/station/ilumin8/account/photo',await station(owner.id,false))).status).toBe(403);
 });
+
+it('returns scoped pastor and Mixer permissions and rejects commenters',async()=>{
+ const owner=await actor('Owner'),pc=await station(owner.id);
+ const roles=[['Worship pastor','pastor'],['Mixer','mixer'],['Commenter','commenter']] as const;
+ const binding='c'.repeat(64);
+ for(const [name,role] of roles){
+  const participant=await actor(name);
+  await env.DB.prepare('INSERT INTO user_ministry_roles VALUES(?,?,NULL,?)').bind(participant.id,role,now()).run();
+  const issue=await call('/ilumin8/participant-ticket',participant,{stationId:pc.id,binding});
+  if(role==='commenter'){expect(issue.status).toBe(403);continue;}
+  expect(issue.status).toBe(201);
+  const {ticket}=await issue.json<{ticket:string}>();
+  const redeemed=await call('/station/ilumin8/participant-ticket',pc,{ticket,binding});
+  expect(redeemed.status).toBe(200);
+  expect(await redeemed.json()).toEqual({id:participant.id,firstName:name,canAddScripture:true,...(role==='mixer'?{mixer:true}:{})});
+  if(role==='mixer')expect((await call('/tasks',participant)).status).toBe(403);
+ }
+});
+
+it('rejects an unredeemed profile ticket after the participant loses Ilumin8 access',async()=>{
+ const owner=await actor('Owner'),participant=await actor('Singer'),pc=await station(owner.id);
+ const binding='d'.repeat(64);
+ const issue=await call('/ilumin8/participant-ticket',participant,{stationId:pc.id,binding});
+ expect(issue.status).toBe(201);
+ const {ticket}=await issue.json<{ticket:string}>();
+ await env.DB.prepare("INSERT INTO user_ministry_roles VALUES(?,'commenter',NULL,?)").bind(participant.id,now()).run();
+ expect((await call('/station/ilumin8/participant-ticket',pc,{ticket,binding})).status).toBe(410);
+});
+
+it('shows commenters in desktop administration while excluding them from the mobile team list',async()=>{
+ const administrator=await actor('Owner'),commenter=await actor('Commenter'),member=await actor('Singer');
+ await env.DB.batch([
+  env.DB.prepare("UPDATE users SET role='admin' WHERE id=?").bind(administrator.id),
+  env.DB.prepare("INSERT INTO user_ministry_roles VALUES(?,'commenter',NULL,?)").bind(commenter.id,now()),
+ ]);
+ const members=async(path:string)=>{const result=await call(path,administrator);expect(result.status).toBe(200);return(await result.json<{id:string}[]>()).map(user=>user.id);};
+ expect(await members('/members')).toContain(commenter.id);
+ const mobile=await members('/members?view=mobile');
+ expect(mobile).toContain(member.id);
+ expect(mobile).not.toContain(commenter.id);
+});
+
+it('allows a worship member to claim an Ilumin8 pairing declined for a commenter or Mixer',async()=>{
+ const member=await actor('Singer'),commenter=await actor('Commenter'),mixer=await actor('Mixer');
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO user_ministry_roles VALUES(?,'commenter',NULL,?)").bind(commenter.id,now()),
+  env.DB.prepare("INSERT INTO user_ministry_roles VALUES(?,'mixer',NULL,?)").bind(mixer.id,now()),
+ ]);
+ const response=await call('/devices/pair',{}, {name:'Test Ilumin8',purpose:'ilumin8'});
+ expect(response.status).toBe(200);
+ const {code}=await response.json<{code:string}>();
+ for(const actor of [commenter,mixer])expect((await call('/devices/claim',actor,{code})).status).toBe(403);
+ expect((await call('/devices/claim',member,{code})).status).toBe(200);
+});

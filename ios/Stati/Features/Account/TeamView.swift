@@ -8,7 +8,7 @@ struct TeamView: View {
     @State private var loading = true
     @State private var removing: APIRecord?
     @State private var confirmingRemoval = false
-    private let roleOrder = ["Administrator", "Pastor", "Worship leader", "Choir director", "Worship member", "Member"]
+    private let roleOrder = ["Administrator", "Pastor", "Worship leader", "Choir director", "Worship member", "Mixer", "Member"]
     var body: some View {
         List {
             if !message.isEmpty { NoticeView(text: message) }
@@ -38,7 +38,7 @@ struct TeamView: View {
         loading = true; defer { loading = false }
         let owner = store.me?.id
         do {
-            let result = try await store.api.request("/members").records
+            let result = try await store.api.request("/members?view=mobile").records
             try Task.checkCancellation()
             guard store.me?.id == owner else { return false }
             members = result

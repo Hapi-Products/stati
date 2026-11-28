@@ -47,7 +47,7 @@ export function transferInsert(env:Env,details:QueueDetails,guard?:{attemptId:st
  const extra=guard?` AND d.id=? AND EXISTS(SELECT 1 FROM upload_attempts a WHERE a.id=? AND a.transfer_id=? AND a.object_key=? AND a.state='ready' AND a.expires_at>?) AND EXISTS(SELECT 1 FROM upload_intents i WHERE i.sender_id=sender.id AND i.device_id=d.id AND i.intent_id=? AND i.transfer_id IS NULL AND i.expires_at>?)`:'';
  return env.DB.prepare(`INSERT INTO transfers(id,receiver_id,device_id,sender_id,filename,bytes,content_type,object_key,created_at,expires_at)
  SELECT ?,r.id,r.device_id,sender.id,?,?,?,?,?,? FROM receivers r JOIN devices d ON d.id=r.device_id JOIN users owner ON owner.id=d.owner_id JOIN users sender ON sender.id=?
- WHERE r.id=? AND d.revoked_at IS NULL AND owner.status='active' AND sender.status!='removed' AND (sender.role='admin' OR NOT EXISTS(SELECT 1 FROM user_ministry_roles blocked WHERE blocked.user_id=sender.id AND blocked.role='commenter'))
+ WHERE r.id=? AND d.revoked_at IS NULL AND owner.status='active' AND sender.status!='removed' AND (sender.role='admin' OR NOT EXISTS(SELECT 1 FROM user_ministry_roles blocked WHERE blocked.user_id=sender.id AND blocked.role IN ('commenter','mixer')))
  AND NOT EXISTS(SELECT 1 FROM station_disconnections removed WHERE removed.device_id=d.id AND removed.user_id=sender.id)
  AND EXISTS(SELECT 1 FROM sessions s WHERE s.token_hash=? AND s.user_id=sender.id AND s.expires_at>?)
  AND ((sender.role='admin' AND sender.status='active') OR (?=1 AND r.closed_at IS NULL AND r.expires_at>? AND d.last_seen>?
