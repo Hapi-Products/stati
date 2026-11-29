@@ -122,7 +122,7 @@ struct RootView: View {
                 guard owner != nil else { return }
                 #if !targetEnvironment(simulator)
                 checkReleaseNotes()
-                #else
+                #elseif DEBUG
                 if NativeReview.route == "ipad-whats-new-auto" { lastSeenBuild = "22"; automaticUpdatesOnIPad = true; checkReleaseNotes() }
                 #endif
                 if UIDevice.current.userInterfaceIdiom != .pad { await store.refreshTaskCount() }
