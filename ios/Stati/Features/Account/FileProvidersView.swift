@@ -41,6 +41,11 @@ struct GoogleDriveProviderView: View {
 
     var body: some View {
         Form {
+            Section {
+                FileProviderArtwork(provider: .drive, large: true)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
             if computerID.isEmpty {
                 ContentUnavailableView("No presentation computers", systemImage: "desktopcomputer",
                                        description: Text("Connect to a computer to set up Google Drive."))
@@ -102,6 +107,10 @@ struct GoogleDriveProviderView: View {
 
     private var driveSection: some View {
         Section {
+            if !busy {
+                Label(driveAvailable ? "Drive is available" : "Setup pending",
+                      systemImage: driveAvailable ? "link" : "link.badge.plus")
+            }
             if !folderName.isEmpty {
                 LabeledContent {
                     Text(folderName)
@@ -114,13 +123,19 @@ struct GoogleDriveProviderView: View {
                     Task { await chooseFolder(forApproval: true) }
                 }
             } else {
-                Label(driveAvailable ? "Access requires approval" : "Setup pending", systemImage: "externaldrive")
+                Label(driveAvailable ? "Access requires approval" : "Provider unavailable", systemImage: "externaldrive")
                     .foregroundStyle(.secondary)
             }
             if !message.isEmpty { driveNotice }
             if busy { ProgressView("Updating Google Drive…") }
         } header: {
-            Text("Google Drive")
+            HStack {
+                Text("Connection")
+                Spacer()
+                Button("Refresh connection", systemImage: "arrow.clockwise") { Task { await load() } }
+                    .labelStyle(.iconOnly)
+                    .disabled(busy)
+            }
         } footer: {
             if driveAvailable && canManage && folderName.isEmpty {
                 Text("Choose a shared folder named stati-music, stati-folder, or stati.")
