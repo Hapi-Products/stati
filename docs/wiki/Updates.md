@@ -1,11 +1,12 @@
 # Stați updates
 
-**Updated on** November 21, 2026 · **Updated by** Codex for Stați
+**Updated on** December 13, 2026 · **Updated by** Codex for Stați
 
 Published downloads are listed at [Stați releases](https://github.com/markusciani/stati-releases/releases). This page also documents development builds so you can tell when the instructions require a preview.
 
 | Build or platform | Change and status |
 | --- | --- |
+| Web redesign preview · December 13 | Updated sign-in, navigation, file sending and in-app guides. Signed-in Send includes the Stați and Ilumin8 scanner on desktop and mobile. Source review only, pending build and device checks. [Web guide](Web.md) |
 | Ilumin8 profile and service access preview | The signed-in Stați scanner verifies the first name and profile photo for Ilumin8. The operator can grant song, slide, or stage-timer access and restrict a participant for the current service. The phone and tablet build requires physical verification. [Connection guide](https://github.com/Hapi-Products/stati/wiki/Connect-a-Computer#use-the-ilumin8-clicker) |
 | Ilumin8 connection | Ilumin8 0.1.8 can pair a Stați account, import an approved song library, and publish lyrics for worship phones and tablets. The Stați web scanner can open Ilumin8’s approved local clicker. Native iPhone and iPad scanner changes are included in development build 81. The physical-device workflow still needs verification. [Connection guide](https://github.com/Hapi-Products/stati/wiki/Connect-a-Computer#connect-ilumin8) |
 | iPhone and iPad development build 81 | Adds the File Providers tile grid, computer selection below the title, and Drive-wide folder search in Google Picker. Native Files previews documents from Apple’s Files picker. The Stați scanner can share a verified profile when connecting to Ilumin8. Signed and simulator builds passed. Installed on the development iPhone and iPad with bundle version 81 read back. The iPhone launch succeeded and the owner confirmed the iPad opens. Signed-in Google selection and end-to-end Ilumin8 clicker use still need verification. |

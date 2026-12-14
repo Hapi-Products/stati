@@ -16,19 +16,26 @@ export default function Changelog() {
 
   return <div className="shell changelog-page">
     <header className="changelog-header">
-      <a href="/" className="brand"><img src="/brand-icon.png" alt=""/>Stați</a>
+      <a href="/" className="brand"><img src="/icon-stati-v3-192.png" alt=""/>Stați</a>
       <a href="/" className="changelog-back"><ArrowLeft size={17}/>Back to Stați</a>
     </header>
     <main id="changelog-content">
       <div className="changelog-intro">
         <h1>What’s new</h1>
-        <p>Published Stați updates, available even if your app is on an older version.</p>
+        <p>Web features and desktop release notes from Hapi Products.</p>
       </div>
       <div className="changelog-releases">
+        <article className="changelog-release">
+          <div className="changelog-meta"><strong>Web and Ilumin8</strong><time dateTime="2026-11-22">Nov 22, 2026</time></div>
+          <h2>Song libraries and phone controls</h2>
+          <p>Connect an approved library or publish lyrics from Ilumin8. Open Send to scan an Ilumin8 clicker code. Only share your profile with a computer you recognize. The operator approves each phone and its controls.</p>
+          <p>Verified profile support is a preview pending physical device checks.</p>
+          <a className="changelog-notes" href="https://github.com/Hapi-Products/stati/blob/main/docs/wiki/Connect-a-Computer.md#connect-ilumin8">Ilumin8 setup guide</a>
+        </article>
         {changelog.releases.map((release, index) => <article className="changelog-release" key={release.version} aria-labelledby={'release-' + release.version}>
           <div className="changelog-meta">
             <strong>{release.label}</strong>
-            {index === 0 && <span className="changelog-latest">Latest published</span>}
+            {index === 0 && <span className="changelog-latest">Latest in this archive</span>}
             <time dateTime={release.publishedAt}>{publishedDate.format(new Date(release.publishedAt))}</time>
           </div>
           <h2 id={'release-' + release.version}>{release.title}</h2>

@@ -76,7 +76,7 @@ export function Scanner() {
         };
     }, [open]);
 
-    return <section className="card">
+    return <section className="card scanner-card">
         <h2>Connect with a code</h2>
         {clicker ? <div aria-live="polite">
             <h3>Open Ilumin8 clicker?</h3>
@@ -92,12 +92,37 @@ export function Scanner() {
         </div> : <>
             <button className="button primary" onClick={() => { setError(''); setOpen(!open); }}>{open ? 'Stop camera' : 'Scan QR code'}</button>
             {open && <video ref={video} autoPlay muted playsInline style={{ width: '100%', maxHeight: 320 }} />}
-            <p>Paste the code after /send/ in the computer’s link, or scan an Ilumin8 clicker QR.</p>
+            <p>Paste a receiver code, a Stați pairing link or an Ilumin8 clicker link.</p>
             <form onSubmit={event => { event.preventDefault(); follow(link.trim()); }}>
-                <input aria-label="Receiver code or Ilumin8 link" placeholder="Paste code or link" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={link} onChange={event => setLink(event.target.value)} />
-                <button className="button">Connect</button>
+                <input required aria-label="Receiver code or Ilumin8 link" placeholder="Paste code or link" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={link} onChange={event => setLink(event.target.value)} />
+                <button className="button" disabled={!link.trim()}>Connect</button>
             </form>
         </>}
         {error && <p role="alert">{error}</p>}
     </section>;
+}
+
+const guide = 'https://github.com/Hapi-Products/stati/blob/main/docs/wiki/Connect-a-Computer.md';
+
+export function ConnectionPanel() {
+    // Mount the camera only while its disclosure is open.
+    const [expanded, setExpanded] = useState(false);
+    return <aside className="connection-panel" aria-label="Computer connections">
+        <details className="connect-another" onToggle={e => setExpanded(e.currentTarget.open)}>
+            <summary>Scan or enter a code</summary>
+            {expanded && <Scanner/>}
+        </details>
+        <details>
+            <summary>Connect Ilumin8</summary>
+            <p>In Ilumin8, open <strong>Settings → Integrations → Stați account</strong>. Select <strong>Connect Stați</strong>, then scan the pairing code above and confirm the computer.</p>
+            <p>Choose a library under <strong>Import from Stați</strong>. Enable <strong>Publish songs to Stați</strong> separately to share local lyrics. Media stays local.</p>
+            <a href={guide+'#connect-ilumin8'} target="_blank" rel="noopener noreferrer">Account and library guide</a>
+        </details>
+        <details>
+            <summary>Use the phone clicker</summary>
+            <p>On the same network, start <strong>Phone Clicker</strong> in Ilumin8’s Controls and generate a QR. Scan it above and verify the computer address.</p>
+            <p><strong>Open with Stați</strong> shares your first name and profile photo. The operator approves the phone and chooses slide, song and stage timer permissions.</p>
+            <a href={guide+'#use-the-ilumin8-clicker'} target="_blank" rel="noopener noreferrer">Clicker setup and permissions</a>
+        </details>
+    </aside>;
 }
