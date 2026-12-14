@@ -62,4 +62,4 @@ async function readServiceRehearsal(directory,source,{checkActive=()=>{},signal}
  }
  await check();return{id:plan.id,title:plan.title,date:plan.date,time:plan.time,notes:plan.notes,revision:plan.revision||0,ready:songs.every(song=>song.status==='ready'),songs};
 }
-module.exports={readServiceRehearsal};
+module.exports={readServiceRehearsal,textSlides};

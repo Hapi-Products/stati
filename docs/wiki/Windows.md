@@ -1,8 +1,17 @@
 # Stați for Windows
 
-**Updated on** November 12, 2026 · **Updated by** Codex for Stați
+**Updated on** December 14, 2026 · **Updated by** Codex for Stați
 
 Use Windows for the church presentation computer. This is where you receive submissions, manage the shared library, and use the desktop presentation tools.
+
+## Moving to Ilumin8
+
+This [development preview](https://github.com/Hapi-Products/stati/blob/codex/dashboard-song-transfer/docs/ilumin8-transfer.md) still needs Windows and phone verification. Keep Stați installed until you have a verified replacement.
+
+1. Back up the original presentations, notes and media. An administrator can use **Settings → Create Ilumin8 ZIP** to export editable lyrics and compatible shared service schedules.
+2. In the [Ilumin8 preview](https://github.com/Hapi-Products/ilumin8/tree/codex/dashboard-song-transfer), select the right service profile. Choose **File → Import Songs** to open the ZIP or **File → Convert Song Folder** to read another song library. Check for skipped files.
+3. Pair Ilumin8 with your Stați account and check **Automatically upload songs to Stați**. Compare the published and local-only counts, then confirm that a new song appears on another device.
+4. Only after checking the transfer, outside service, can an administrator choose **Uninstall Stați** and confirm the Windows wizard. Removing the desktop app stops that PC’s file receiver, publisher and clocks. Ilumin8 needs the online Stați service to upload lyrics.
 
 ## Get started
 

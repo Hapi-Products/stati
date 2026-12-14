@@ -6,8 +6,36 @@ const {songEndingSize}=require('../src/shared/song-ending-style.js');
 const {readVariant,groupLabel}=require('./song-variants.cjs');
 const idFor=(relative,directory)=>crypto.createHash('sha256').update(directory+'\0'+relative).digest('hex');
 async function checkedFile(directory,file){const root=await fs.realpath(directory),actual=await fs.realpath(file);if(!actual.startsWith(root+path.sep))throw Error('This song is outside Lyrics.');const stat=await fs.stat(actual);if(!stat.isFile()||stat.size>50*1024*1024)throw Error('This song is too large to open.');return {actual,stat,root};}
-function content(bytes,extension){if(extension!=='.pro')return {...songText(bytes,extension),category:'',fontSize:96,amenFontSize:36};const doc=decode(bytes),slides=[];let fontSize=null,amenFontSize=36;for(const cue of doc.cues||[]){const words=[];for(const action of cue.actions||[])for(const item of action.slide?.presentation?.baseSlide?.elements||[]){const element=item.element;if(element?.name==='Song ending'){const footer=element.text?.rtfData;if(footer){const size=Buffer.from(footer,'base64').toString('latin1').match(/\\fs(\d+)/);if(size)amenFontSize=songEndingSize(Number(size[1])/2);}continue;}const data=element?.text?.rtfData;if(!data)continue;const rtf=Buffer.from(data,'base64').toString('latin1'),plain=rtfPlain(rtf);if(plain)words.push(plain);for(const match of rtf.matchAll(/\\fs(\d+)/g))fontSize=Math.max(fontSize??32,Math.min(160,Number(match[1])/2));}if(words.length)slides.push(words.join('\n'));}return {name:doc.name||'',category:String(doc.category||'').slice(0,100),text:slides.join('\n\n'),firstSlide:slides[0]||'',fontSize:fontSize??96,amenFontSize};}
-async function readSong(directory,file){const {actual,stat,root}=await checkedFile(directory,file);const bytes=await fs.readFile(actual);const data=content(bytes,path.extname(actual).toLowerCase());if(data.text.length>100000)throw Error('This song has too much text to edit.');const relative=path.relative(directory,file),id=idFor(relative,root),title=String(data.name||path.basename(file,path.extname(file))).slice(0,300);let addedAt=stat.birthtimeMs>0?stat.birthtimeMs:stat.mtimeMs;try{const saved=JSON.parse(await fs.readFile(path.join(root,'.stati-history',id,'added.json'),'utf8'));if(Number.isFinite(saved.addedAt)&&saved.addedAt>0)addedAt=saved.addedAt;}catch{}const variant=await readVariant(root,id);return {id,groupName:variant?.groupName||null,sourceSongId:variant?.sourceSongId||null,contentHash:crypto.createHash('sha256').update(bytes).digest('hex'),title,filename:path.basename(file),category:(path.dirname(relative)!=='.'?path.dirname(relative):(data.category&&data.category!=='Stați'?data.category:'Uncategorized')).slice(0,100),text:data.text,firstSlide:String(data.firstSlide??data.text.split(/\r?\n\s*\r?\n/,1)[0]??'').slice(0,2000).replace(/[\uD800-\uDBFF]$/,''),fontSize:data.fontSize,amenFontSize:data.amenFontSize,language:data.text.trim()?songLanguage(data.text):'unknown',addedAt,modifiedAt:stat.mtimeMs,bytes:stat.size};}
+function content(bytes,extension,includeSlides){
+ if(extension!=='.pro')return {...songText(bytes,extension),category:'',fontSize:96,amenFontSize:36};
+ const doc=decode(bytes),slides=[],sections=[];
+ let fontSize=null,amenFontSize=36,songEnding;
+ for(const cue of doc.cues||[]){
+  const words=[];
+  let ending;
+  for(const action of cue.actions||[])for(const item of action.slide?.presentation?.baseSlide?.elements||[]){
+   const element=item.element,data=element?.text?.rtfData;
+   if(!data)continue;
+   const rtf=Buffer.from(data,'base64').toString('latin1'),plain=rtfPlain(rtf);
+   if(element.name==='Song ending'){
+    const size=rtf.match(/\\fs(\d+)/);
+    if(size)amenFontSize=songEndingSize(Number(size[1])/2);
+    const footer=plain.trim();
+    if(footer.length&&footer.length<=100&&!/[\p{Cc}\p{Zl}\p{Zp}]/u.test(footer))ending=footer;
+    continue;
+   }
+   if(plain)words.push(plain);
+   for(const match of rtf.matchAll(/\\fs(\d+)/g))fontSize=Math.max(fontSize??32,Math.min(160,Number(match[1])/2));
+  }
+  if(words.length){
+   slides.push(words.join('\n'));
+   if(includeSlides)sections.push({section:cue.actions?.find(action=>action.label?.text)?.label.text||'Verse',text:slides.at(-1)});
+   songEnding=ending;
+  }
+ }
+ return {...(includeSlides&&{sections}),name:doc.name||'',category:String(doc.category||'').slice(0,100),text:slides.join('\n\n'),firstSlide:slides[0]||'',fontSize:fontSize??96,amenFontSize,songEnding};
+}
+async function readSong(directory,file,{includeSlides=false}={}){const {actual,stat,root}=await checkedFile(directory,file);const bytes=await fs.readFile(actual);const data=content(bytes,path.extname(actual).toLowerCase(),includeSlides);if(data.text.length>100000)throw Error('This song has too much text to edit.');const relative=path.relative(directory,file),id=idFor(relative,root),title=String(data.name||path.basename(file,path.extname(file))).slice(0,300);let addedAt=stat.birthtimeMs>0?stat.birthtimeMs:stat.mtimeMs;try{const saved=JSON.parse(await fs.readFile(path.join(root,'.stati-history',id,'added.json'),'utf8'));if(Number.isFinite(saved.addedAt)&&saved.addedAt>0)addedAt=saved.addedAt;}catch{}const variant=await readVariant(root,id);return {...(includeSlides&&{sections:data.sections||require('./service-rehearsal.cjs').textSlides(data.text)}),id,groupName:variant?.groupName||null,sourceSongId:variant?.sourceSongId||null,contentHash:crypto.createHash('sha256').update(bytes).digest('hex'),title,filename:path.basename(file),category:(path.dirname(relative)!=='.'?path.dirname(relative):(data.category&&data.category!=='Stați'?data.category:'Uncategorized')).slice(0,100),text:data.text,firstSlide:String(data.firstSlide??data.text.split(/\r?\n\s*\r?\n/,1)[0]??'').slice(0,2000).replace(/[\uD800-\uDBFF]$/,''),fontSize:data.fontSize,amenFontSize:data.amenFontSize,...(data.songEnding&&{songEnding:data.songEnding}),language:data.text.trim()?songLanguage(data.text):'unknown',addedAt,modifiedAt:stat.mtimeMs,bytes:stat.size};}
 function options(value={}){if(!value||typeof value!=='object')throw Error('Choose valid song search filters.');const {query='',language='all',category='',groupName='',offset=0}=value;if(typeof query!=='string'||query.length>200||!['all','eng','ron'].includes(language)||typeof category!=='string'||category.length>100||typeof groupName!=='string'||(groupName&&groupName!=='__generic__'&&groupLabel(groupName)!==groupName)||!Number.isInteger(offset)||offset<0||offset>10000)throw Error('Choose valid song search filters.');return {query,language,category,groupName,offset,favoritesOnly:value.favoritesOnly===true};}
 // Keep excerpts in the original lyric spelling, while matching the same normalized
 // words as search. Only lyric lines are candidates; titles/filenames cannot be

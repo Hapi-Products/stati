@@ -173,7 +173,9 @@ async function showPairing(data){
  clearInterval(pairTimer);pairTimer=setInterval(()=>void run(async()=>{try{const status=await window.stati.pairStatus();if(status.paired){clearInterval(pairTimer);await refresh();}}catch(e){if(e.message.includes('Pairing expired')){clearInterval(pairTimer);$('pair-code').hidden=true;$('pair').textContent='Create a new pairing QR code →';}throw e;}}),3000);
 }
 bind('pair',async()=>{const button=$('pair');button.disabled=true;try{await showPairing(await window.stati.pair($('computer-name').value));}finally{button.disabled=false;}});
-function clearIdentityContent(){if($('connected-people')){$('connected-people').hidden=true;$('connected-people-list').replaceChildren();}
+function clearIdentityContent(){
+ if($('ilumin8-result')){$('ilumin8-result').textContent='';$('ilumin8-remove').hidden=true;}
+ if($('connected-people')){$('connected-people').hidden=true;$('connected-people-list').replaceChildren();}
  $('linked-changes-alert').hidden=true;linkedCheckAt=0;
  delete document.documentElement.dataset.workspaceOperator;window.dispatchEvent(new Event('stati-workspace-change'));
  identityChoicePending=false;
@@ -337,3 +339,21 @@ bind('changelog',()=>window.stati.openChangelog());
 for(const id of ['offline-start','offline-identity']){const button=$(id);if(button)button.addEventListener('click',async()=>{button.disabled=true;try{await window.stati.openOfflineDesk();}catch(error){const target=$('offline-start-error');if(target)target.textContent=error.message;}finally{button.disabled=false;}});}
 
 function renderConnectedPeople(state){const section=$('connected-people');if(!section)return;const visible=operatorChosen&&state.adminUnlocked;section.hidden=!visible;const list=$('connected-people-list');list.replaceChildren();if(!visible)return;for(const person of state.connectedPeople||[]){const row=el('div',undefined,'connected-person'),avatar=el('span',person.first_name[0]+person.last_initial,'avatar');row.append(avatar,el('span',person.first_name+' '+person.last_initial+'.'));if(person.has_photo)setAvatarPhoto(avatar,person.id);list.append(row);}if(!list.children.length)list.append(el('p','No phones or tablets are connected right now.'));}
+
+bind('ilumin8-export',async()=>{
+ const button=$('ilumin8-export'),status=$('ilumin8-result'),generation=identityGeneration;
+ button.disabled=true;$('ilumin8-remove').hidden=true;status.textContent='Preparing the library…';
+ try{
+  const result=await window.stati.exportIlumin8();
+  if(generation!==identityGeneration||!adminUnlocked)return;
+  if(result.canceled){status.textContent='';return;}
+  status.textContent=result.filename+' verified · '+result.songs+' songs · '+result.schedules+' schedules. '+
+   (result.skipped?'Skipped '+result.skipped+' items including '+result.examples.join(', ')+'. Review the original files and service references before removing Stați.':
+   'Check the import and automatic uploads in Ilumin8 before removing Stați.');
+  $('ilumin8-remove').hidden=!result.canRemove;
+ }catch(e){status.textContent='';throw e;}finally{button.disabled=false;}
+});
+bind('ilumin8-remove',async()=>{
+ const button=$('ilumin8-remove');button.disabled=true;
+ try{await window.stati.removeAfterIlumin8();}finally{button.disabled=false;}
+});

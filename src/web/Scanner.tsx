@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser';
+import type { IScannerControls } from '@zxing/browser';
 import { clickerBinding, clickerWithProfile, parseIlumin8ClickerLink, type Ilumin8ClickerLink } from './ilumin8ClickerLink';
 
 import { post } from './api';
@@ -55,14 +55,19 @@ export function Scanner() {
         if (!open || !video.current) return;
         let stopped = false;
         let controls: IScannerControls | undefined;
-        const reader = new BrowserQRCodeReader();
-        void reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } }, audio: false }, video.current, result => {
-            if (!result || stopped) return;
-            stopped = true;
-            controls?.stop();
-            setOpen(false);
-            follow(result.getText());
+        // Keep the camera decoder off the Home and sign-in load path.
+        void import('@zxing/browser').then(({ BrowserQRCodeReader }) => {
+            if (stopped || !video.current) return;
+            const reader = new BrowserQRCodeReader();
+            return reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } }, audio: false }, video.current, result => {
+                if (!result || stopped) return;
+                stopped = true;
+                controls?.stop();
+                setOpen(false);
+                follow(result.getText());
+            });
         }).then(value => {
+            if (!value) return;
             controls = value;
             if (stopped) value.stop();
         }).catch(() => {

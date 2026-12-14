@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {transformSync}=require('esbuild'),{parseHTML}=require('linkedom');
 function load(filename,post){
  filename=path.resolve(filename);const loaded=new Module(filename,module);loaded.filename=filename;loaded.paths=Module._nodeModulePaths(path.dirname(filename));const original=loaded.require.bind(loaded);
- loaded.require=name=>name==='./api'?{post}:name==='./access-device'?load('src/web/access-device.ts',post):original(name);
+ loaded.require=name=>name==='./Dashboard'?{ProductLinks:()=>null}:name==='./api'?{post}:name==='./access-device'?load('src/web/access-device.ts',post):original(name);
  loaded._compile(transformSync(fs.readFileSync(filename,'utf8'),{loader:filename.endsWith('.tsx')?'tsx':'ts',format:'cjs',jsx:'automatic'}).code,filename);return loaded.exports;
 }
 const {usesMobileCodeScreen}=load('src/web/access-device.ts');

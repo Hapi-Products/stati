@@ -20,6 +20,6 @@ function createUpdates({app,resourcesPath=process.resourcesPath,platform=process
  }
  async function check(){if(!enabled)return{...state};if(busy||['downloading','ready'].includes(state.phase))return{...state};busy=true;try{await updater.checkForUpdates();}catch{emit({phase:'error',message:'Could not check for updates. Try again later.'});}finally{busy=false;}return{...state};}
  async function install(){if(!enabled)throw new Error('A signed Windows release is required for automatic installation.');if(busy)throw new Error('An update is already in progress.');if(!['available','ready'].includes(state.phase))throw new Error('Check for an available update first.');busy=true;try{if(state.phase!=='ready'){emit({phase:'downloading',percent:0,message:'Downloading update…'});await updater.downloadUpdate();}await beforeInstall();emit({phase:'installing',message:'Restarting to install the update…'});updater.quitAndInstall(true,true);}catch(error){if(state.phase==='ready')emit({message:error.message});else emit({phase:'error',message:'Update could not be installed. Try again later.'});throw error;}finally{busy=false;}return{...state};}
- return{check,install,getState:()=>({...state}),enabled};
+ return{check,install,getState:()=>({...state}),enabled,publishers:trusted?(Array.isArray(publishers)?publishers:[publishers]):null};
 }
 module.exports={createUpdates};

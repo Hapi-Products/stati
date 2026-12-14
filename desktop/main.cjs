@@ -491,6 +491,75 @@ handle('rehearsal-audio',()=>withWorkspaceFiles('readSongs',async({checkActive,s
  if(!result.bytes.length||detected?.ext!=='mp3'||detected.mime!=='audio/mpeg')throw Error('This file is not a supported MP3. The original has been kept.');
  return{filename:path.basename(filename),contentType:'audio/mpeg',bytes:result.bytes.buffer.slice(result.bytes.byteOffset,result.bytes.byteOffset+result.bytes.byteLength)};
 }));
+let transferReceipt, transferBusy=false;
+function transferAction(action){
+ return async()=>{
+  if(transferBusy)throw Error('Finish the current Ilumin8 transfer first.');
+  transferBusy=true;
+  try{
+   return await withWorkspaceFiles('readSongs',async({operator,checkActive,signal})=>{
+    const authorize=async()=>{
+     checkActive();
+     const state=require('./station-visibility.cjs').visibleState(await sharedStationPoll(),activeOperator,operatorGeneration);
+     checkActive();
+     if(!state.adminUnlocked)throw Error('Unlock an administrator to move this library.');
+    };
+    await authorize();
+    return action({operator,checkActive,signal,authorize});
+   });
+  }finally{transferBusy=false;}
+ };
+}
+handle('ilumin8-export',transferAction(async({operator,checkActive,signal,authorize})=>{
+ transferReceipt=null;
+ const directory=await libraryDirectory(operator);
+ checkActive();
+ const selection=await require('electron').dialog.showSaveDialog(main,{
+  title:'Save Ilumin8 transfer',defaultPath:path.join(app.getPath('downloads'),'Stati-Ilumin8-'+new Date().toISOString().replace(/[:.]/g,'-')+'.zip'),
+  filters:[{name:'Ilumin8 transfer',extensions:['zip']}]
+ });
+ checkActive();
+ if(selection.canceled||!selection.filePath)return {canceled:true};
+ const {plans}=await request('/station/services',{signal});
+ checkActive();
+ const result=await require('./ilumin8-transfer.cjs').exportTransfer({
+  directory,plans,destination:selection.filePath,installDirectory:path.dirname(process.execPath),authorize,checkActive
+ });
+ checkActive();
+ transferReceipt={...result,generation:operator.generation};
+ shell.showItemInFolder(result.path);
+ return {filename:path.basename(result.path),songs:result.songs,schedules:result.schedules,
+  skipped:result.skipped.length,examples:result.skipped.slice(0,5),canRemove:process.platform==='win32'&&app.isPackaged&&!result.skipped.length};
+}));
+handle('ilumin8-remove',transferAction(async({operator,checkActive,authorize})=>{
+ const receipt=transferReceipt?.generation===operator.generation?transferReceipt:null;
+ const opened=await require('./ilumin8-transfer.cjs').startRemoval({
+  receipt,platform:process.platform,packaged:app.isPackaged,executable:process.execPath,authorize,
+  guard:require('./build-release-guard.cjs').requireBuildsAllowed,
+  checkIdle(){
+   checkActive();
+   if(updateStopping||workspaceFileJobs.size>1||downloadsInFlight.size||decisionsInFlight.size||
+     [...latestServerTransfers.values()].some(item=>item.status==='queued')||require('./powerpoint-batch.cjs').isRunning())
+    throw Error('Finish file transfers, conversions and updates before uninstalling.');
+  },
+  confirm:async()=> (await require('electron').dialog.showMessageBox(main,{
+   type:'warning',message:'Have you checked the import and automatic uploads in Ilumin8?',
+   detail:'Stați will quit and Windows will open its uninstaller. This stops Stați file receiving and clocks on this PC. Your ZIP, external Lyrics folder and account are kept.',
+   buttons:['Keep Stați','I checked the import — uninstall'],cancelId:0,defaultId:0
+  })).response===1,
+  open:async file=>{
+   const publishers=updateController?.publishers;
+   if(publishers){
+    const problem=await require('./signature.cjs').verifyExecutable(publishers,file);
+    if(problem)throw Error(problem);
+   }
+   checkActive();
+   return shell.openPath(file);
+  }
+ });
+ if(opened)app.quit();
+ return {opened};
+}));
 handle('service-package-export',input=>withWorkspaceFiles('readSongs',async({operator,checkActive,signal})=>{
  if(!input||typeof input!=='object'||!input.options||typeof input.options.includeAudio!=='boolean')throw Error('Choose valid service package options.');
  const plan=await workspaceService(operator,input.id),directory=await libraryDirectory(operator);checkActive();let audioPaths=[];

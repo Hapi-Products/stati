@@ -1,0 +1,173 @@
+/* Shared public Stați and Ilumin8 site palette and artwork. */
+:root[data-stati-theme] {
+ color-scheme: light;
+ --ui-font: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ --ui-bg:#fff; --ui-surface:#fff; --ui-text:#141922; --ui-secondary:#596374;
+ --ui-border:#e2e6ee; --ui-subtle:#f5f7fa; --ui-accent:#165ed4; --ui-accent-hover:#124bad;
+ --ui-accent-text:white; --ui-hover:#f2f5fa; --ui-selected:#e6f1ff;
+ --ui-success:#00745c; --ui-danger:#b32019; --ui-danger-bg:#fff2f0;
+}
+:root[data-stati-theme=dark] {
+ color-scheme:dark;
+ --ui-bg:#101216;--ui-surface:#101216;--ui-text:#f4f6fa;--ui-secondary:#b0bac9;
+ --ui-border:#333842;--ui-subtle:#1b1e26;--ui-accent:#97bcff;--ui-accent-text:#101929;
+ --ui-accent-hover:#bad1ff;--ui-hover:#20242e;--ui-selected:#1b3054;
+ --ui-success:#70e8bb;--ui-danger:#ffb4ab;--ui-danger-bg:#442824;
+}
+.signed-workspace,.stati-welcome {
+ width:min(90%,1280px);max-width:none;margin:auto;padding:0;
+ font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ -webkit-font-smoothing:antialiased;
+}
+.signed-workspace {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;padding-bottom:56px}
+.signed-workspace>header,.stati-welcome>header{height:92px;border:0;position:sticky;top:0;background:var(--ui-bg);z-index:6;grid-area:1/1}
+.signed-workspace>header .brand,.stati-welcome .brand{font-size:1.65rem;font-weight:680;letter-spacing:-1.2px}
+.signed-workspace>header .brand img,.stati-welcome .brand img{width:39px;height:39px;border-radius:24%}
+.product-link{display:inline-flex;align-items:center;gap:8px;font-size:.94rem;font-weight:500;border-right:1px solid var(--ui-border);padding-right:18px;color:var(--ui-text)}
+.product-link img{width:25px;height:25px;border-radius:24%}
+.product-link:hover{color:var(--ui-accent)}
+.dash-theme{background:none;border:0;display:grid;place-items:center;border-radius:50%;width:42px;height:42px}
+.dash-theme:hover{background:var(--ui-subtle)}
+.signed-workspace .account-link .avatar{color:var(--ui-accent);font-weight:640}
+.signed-workspace>main{grid-area:2/1;padding:0;min-width:0}
+.signed-workspace .workspace-page:not([data-page=home])>h1,.signed-workspace .send-workspace>h1{font-size:clamp(2rem,3.3vw,3.1rem);letter-spacing:-.05em}
+.signed-workspace .workspace-page:not([data-page=home]){padding-top:20px}
+@media(min-width:761px) {
+ .signed-workspace>.app-tabs{grid-area:1/1;align-self:start;justify-self:center;position:sticky;top:0;z-index:7;flex-direction:row;align-items:center;margin:0;gap:clamp(14px,2vw,34px);height:92px}
+ .signed-workspace>.app-tabs button{font-size:.94rem;font-weight:500;min-height:46px;border-radius:0;padding:12px 0;position:relative;white-space:nowrap}
+ .signed-workspace>.app-tabs button svg{display:none}
+ .signed-workspace>.app-tabs button:hover,.signed-workspace>.app-tabs button.selected{background:none;color:var(--ui-text)}
+ .signed-workspace>.app-tabs button.selected:after{content:"";position:absolute;inset:auto 0 3px;height:2px;background:currentColor}
+}
+.stati-showcase,.dash-move{
+ display:flex;align-items:center;padding:clamp(46px,5vw,76px) 6%;min-height:clamp(425px,37vw,540px);
+ border-radius:28px;background:linear-gradient(90deg,#0219314a,transparent 70%),url('/hapi-chapel.webp') 65% center/cover #0f3459;color:white;
+}
+.stati-showcase .gate{width:auto;text-align:left}
+.stati-showcase .gate .full{width:auto}
+.stati-showcase .welcome-inner,.dash-hero{min-width:0;max-width:64%;overflow-wrap:anywhere}
+.stati-showcase .gate h1,.signed-workspace .dashboard h1{
+ margin:0;font-size:clamp(4rem,6.4vw,6rem);font-weight:600;letter-spacing:-.062em;line-height:.98;color:white;
+}
+.stati-showcase em,.dash-move em{font:italic 400 1.1em/.98 Georgia,"Times New Roman",serif;letter-spacing:-.052em}
+.stati-showcase p,.dash-move p{color:white;font-size:clamp(1.05rem,1.42vw,1.25rem);max-width:24em;line-height:1.48;margin:23px 0 30px;text-wrap:balance}
+.dash-actions{display:flex;flex-wrap:wrap;gap:12px}
+.stati-showcase .button,.dash-move .button{
+ font-weight:600;font-size:.96rem;border-radius:28px;padding:0 24px;min-height:50px;
+ background:#ffffff1c;color:white;border:1px solid #ffffff78;backdrop-filter:blur(16px);
+}
+.stati-showcase .button.primary,.dash-move .button{background:white;color:#101929}
+.stati-showcase .button:hover{background:#ffffff38}
+.stati-showcase .button.primary:hover,.dash-move .button:hover{background:#edf3fc}
+.dash-overview,.dash-move{margin-top:52px}
+.dash-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.dash-section-title a{display:flex;gap:6px;align-items:center;font-size:15px;font-weight:550}
+.dash-section-title h2,.dash-move h2{font-size:clamp(1.9rem,2.7vw,2.45rem);letter-spacing:-.05em;line-height:1.18;font-weight:630;margin:0}
+.dash-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.dash-panel{margin:0;padding:26px 28px;border:1px solid var(--ui-border);border-radius:21px;min-width:0;overflow-wrap:anywhere;max-height:345px;overflow:auto}
+.dash-panel .dash-heading{
+ position:relative;display:flex;width:100%;text-align:left;padding:0;margin:0 0 12px;align-items:center;gap:10px;flex-wrap:wrap;
+ color:var(--ui-text);border:0;background:none;font-size:1.32rem;font-weight:620;line-height:1.25;letter-spacing:-.035em;
+}
+.dash-heading>svg:first-child{box-sizing:border-box;width:50px;height:50px;padding:12px;border-radius:14px;background:#e1f6f1;color:#00745c;margin-bottom:9px;margin-right:calc(100% - 50px)}
+.dash-computers .dash-heading>svg:first-child{background:#e6f1ff;color:#1163df}
+.dash-history .dash-heading>svg:first-child{background:#efe9ff;color:#7441d7}
+.dash-heading>svg:last-child{position:absolute;right:0;top:3px;color:var(--ui-secondary)}
+.dash-heading>span{font-size:15px;color:var(--ui-secondary);letter-spacing:0}
+.dash-heading:hover,.dash-heading:hover>svg:last-child{color:var(--ui-accent)}
+.dash-panel summary:after,.dash-move summary:after{content:none}
+.dash-history:not([open]) .dash-heading>svg:last-child{transform:rotate(-90deg)}
+.dash-panel>p{margin:4px 0;color:var(--ui-secondary);font-size:16px}
+.dash-panel ul,.chosen-files{list-style:none;padding:0;margin:0}
+.dash-panel li,.dash-history .delivery-status-row,.chosen-files li{display:flex;align-items:center;gap:12px;font-size:15px;padding:10px 0;overflow-wrap:anywhere;border:none}
+.dash-panel small{display:block;color:var(--ui-secondary);font-size:13px;margin-top:2px}
+.dash-dot{width:10px;height:10px;background:var(--ui-success);border-radius:50%;flex-shrink:0}
+.dash-dot.offline{background:var(--ui-secondary)}
+.dash-panel .urgent{color:var(--ui-danger)}
+.dash-clear{display:flex;align-items:center;gap:8px}
+.dash-history .delivery-status-row>svg{width:17px}
+.dash-history .delivered>svg{color:var(--ui-success)}
+.dash-history .queued>svg{color:var(--ui-accent)}
+.dash-history .delivery-history-actions{margin:4px 0 0;border-top:1px solid var(--ui-border);justify-content:flex-start}
+.dash-history .delivery-history-actions button{font-size:13px;color:var(--ui-secondary);padding:0;min-height:34px}
+.dash-move{background:linear-gradient(90deg,#170b05a1,transparent 80%),url('/ilumin8-booth.webp') 57% center/cover #281508;min-height:320px;padding-block:48px}
+.dash-move h2{color:white;font-size:clamp(2.25rem,4.5vw,4.25rem)}
+.dash-move>div{max-width:52%}
+.dash-move details[open]{max-width:540px}
+.dash-move:has(details[open]){background-image:linear-gradient(90deg,#160e09fa,#150c07cd 55%,#160e0911),url('/ilumin8-booth.webp')}
+.dash-move details[open] svg{transform:rotate(90deg)}
+.dash-move ol{padding-left:20px}
+.dash-move li{margin:12px 0}
+.dash-move details p{font-size:15px;margin-bottom:0}
+.dash-footer{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:30px 0;margin-top:46px;border-top:1px solid var(--ui-border);font-size:15px;color:var(--ui-secondary)}
+.dash-footer span{margin-right:auto}
+.dash-footer a{color:inherit}
+.dash-footer a:hover{text-decoration:underline}
+.signed-workspace .send-workspace{max-width:660px;margin:auto}
+.signed-workspace .one-screen-send{max-width:none}
+.signed-workspace .send-workspace>.subtitle{max-width:none;margin-bottom:24px}
+.signed-workspace .choose-file{border:1.5px dashed var(--ui-border);border-radius:20px;background:var(--ui-subtle);gap:10px}
+.signed-workspace .choose-file:hover,.signed-workspace .choose-file.dragging{border-color:var(--ui-accent)}
+.signed-workspace .choose-file .upload-art,.signed-workspace .choose-file .browse-files{color:var(--ui-accent)}
+.signed-workspace .choose-file strong,.signed-workspace .choose-file strong span{font-size:17px;color:var(--ui-text)}
+.signed-workspace .choose-file .browse-files{text-transform:lowercase}
+.signed-workspace .send-content-tabs,.signed-workspace .send-content-tabs button,.signed-workspace .send-button .button{border-radius:30px}
+.signed-workspace .send-text-guidance{max-width:none}
+.chosen-files li{padding:6px 0}
+.chosen-files button{background:none;border:0;color:var(--ui-secondary);margin-left:auto;display:grid;place-items:center;width:36px;height:36px}
+.mobile-welcome{background:linear-gradient(#061e3877,#0f3459 66%),url('/hapi-chapel.webp') 83% top/auto 76% no-repeat #0f3459}
+.mobile-welcome .gate h1,.mobile-welcome .gate p,.mobile-welcome .gate .passkey,.mobile-welcome .privacy-link{color:white}
+.mobile-welcome .gate .primary{background:white;color:#101929;border-radius:28px}
+@media(max-width:1000px){
+ .signed-workspace,.stati-welcome{width:93%}
+ .dash-grid{gap:12px}
+ .dash-panel{padding:20px}
+ .signed-workspace .product-link span{display:none}
+ .signed-workspace .header-actions{gap:4px}
+ .signed-workspace .song-header-pill{position:absolute;top:82px;right:0}
+ .signed-workspace:has(.song-header-pill) .workspace-page{padding-top:54px}
+}
+@media(max-width:760px){
+ .signed-workspace,.stati-welcome{width:calc(100% - 32px)}
+ .signed-workspace{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+ .signed-workspace>header,.stati-welcome>header{height:calc(74px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+ .signed-workspace>header .brand,.stati-welcome .brand{font-size:1.36rem;gap:7px}
+ .signed-workspace>header .brand img,.stati-welcome .brand img{width:32px;height:32px}
+ .signed-workspace .product-link span{display:inline}
+ .product-link{font-size:.875rem;gap:6px;padding-right:12px}
+ .product-link img{width:21px;height:21px}
+ .signed-workspace .song-header-pill{position:static}
+ .signed-workspace:has(.song-header-pill) .workspace-page{padding-top:14px}
+ .signed-workspace>.app-tabs{border-top:1px solid var(--ui-border)}
+ .stati-showcase{min-height:370px;border-radius:22px;padding:40px 5%}
+ .stati-showcase .gate h1,.signed-workspace .dashboard h1{font-size:3.45rem}
+ .stati-showcase p{font-size:1rem}
+ .stati-showcase .button,.dash-move .button{font-size:.9rem;padding:0 16px;min-height:46px}
+ .dash-overview,.dash-move{margin-top:36px}
+ .dash-grid{grid-template-columns:1fr}
+ .dash-panel{padding:19px 16px;border-radius:17px}
+ .dash-panel .dash-heading{font-size:1.16rem;flex-wrap:nowrap;padding-right:20px}
+ .dash-heading>svg:first-child{width:44px;height:44px;margin:0}
+ .dash-heading>svg:last-child{top:12px}
+ .dash-panel ul,.dash-panel>p,.dash-history .delivery-status-row,.dash-history .delivery-history-actions{margin-left:54px}
+ .dash-section-title{margin-bottom:16px}
+ .dash-section-title h2{font-size:1.65rem}
+ .dash-move>div{max-width:65%}
+ .drop-prompt{display:none}
+ .signed-workspace .choose-file .browse-files{text-transform:none}
+}
+@media(max-width:600px){
+ .stati-showcase,.dash-move{align-items:flex-end;min-height:490px;padding:26px 22px;background:linear-gradient(0deg,#0f3459 34%,transparent 73%),url('/hapi-chapel.webp') 85% top/auto 65% no-repeat #0f3459}
+ .stati-showcase .welcome-inner,.dash-hero,.dash-move>div{max-width:100%;width:100%}
+ .stati-showcase .gate h1,.signed-workspace .dashboard h1{font-size:clamp(2.7rem,12vw,3.6rem)}
+ .stati-showcase p,.dash-move p{max-width:100%;margin:14px 0 21px;text-wrap:pretty;font-size:1rem}
+ .dash-actions{gap:8px}
+ .dash-actions .button{flex:auto;padding:0 10px;font-size:.875rem;gap:6px}
+ .dash-move,.dash-move:has(details[open]){padding-top:192px;border-radius:22px;min-height:400px;background:linear-gradient(0deg,#281508 calc(100% - 156px),transparent calc(100% - 235px)),url('/ilumin8-booth.webp') 85% top/auto 235px no-repeat #281508}
+ .dash-move h2{font-size:2rem}
+}
+@media(max-width:365px){
+ .dash-actions .button{width:100%}
+ .signed-workspace .product-link span,.signed-workspace .dash-theme:has(+.song-header-pill){display:none}
+ .stati-showcase{min-height:520px;background-size:cover,auto 54%}
+}
