@@ -117,7 +117,7 @@ function createBackgroundTray(){
  const icon=nativeImage.createFromPath(path.join(__dirname,'../public/brand-icon.png')).resize({width:16,height:16});
  backgroundTray=new Tray(icon);
  backgroundTray.setToolTip('Stați · Open or exit');
- backgroundTray.setContextMenu(Menu.buildFromTemplate([{label:'Open Stați',click:showMain},{type:'separator'},{label:'Exit Stați',click:()=>app.quit()}]));
+ backgroundTray.setContextMenu(Menu.buildFromTemplate([{label:'Open Stați',click:showMain},{label:'Export ProPresenter library for Ilumin8…',click:()=>{const window=showMain();if(window)void showIlumin8Migration(window);}},{type:'separator'},{label:'Exit Stați',click:()=>app.quit()}]));
  backgroundTray.on('click',showMain);
 }
 function resetSessionIdentity(reason){
@@ -467,6 +467,95 @@ async function withWorkspaceFiles(capability,work){
  const checkActive=()=>{controller.signal.throwIfAborted();assertIdentity(operator.generation);if(window?.isDestroyed?.()||quitting||sessionLocked||!privacyUnlocked||credential!==deviceCredential||activeOperator?.id!==operator.id||!(activeOperator.capabilities?.[capability]||capability==='createSlides'&&activeOperator.capabilities?.editLyrics))throw Error('The selected profile or its access changed. Try again.');};
  checkActive();return await work({operator,checkActive,signal:controller.signal});}finally{window?.removeListener?.('closed',closed);workspaceFileJobs.delete(controller);}
 }
+let migrationRunning = false;
+async function showIlumin8Migration(window) {
+ if (migrationRunning) return false;
+ const { dialog } = require('electron');
+ migrationRunning = true;
+ try {
+  return await withWorkspaceFiles('editLyrics', async ({ checkActive, signal }) => {
+   const savedFolder = await savedLyricsDirectory();
+   checkActive();
+   const source = await dialog.showOpenDialog(window, {
+    title: 'Choose the ProPresenter library folder',
+    defaultPath: savedFolder || app.getPath('documents'),
+    properties: ['openDirectory'],
+   });
+   checkActive();
+   if (source.canceled || !source.filePaths[0]) return false;
+   const destination = await dialog.showOpenDialog(window, {
+    title: 'Choose where to save the Ilumin8 ZIP',
+    defaultPath: app.getPath('documents'),
+    properties: ['openDirectory', 'createDirectory'],
+   });
+   checkActive();
+   if (destination.canceled || !destination.filePaths[0]) return false;
+   const confirmed = await dialog.showMessageBox(window, {
+    type: 'question',
+    message: 'Create the Ilumin8 ZIP?',
+    detail: 'For a consistent backup, finish any edits and close ProPresenter first. Stați will copy the selected folder into a ZIP and convert readable lyrics. The original files will stay in place. If you selected a cloud folder, confirm synchronization in your cloud app.',
+    buttons: ['Cancel', 'Create ZIP'], defaultId: 0, cancelId: 0, noLink: true,
+   });
+   checkActive();
+   if (confirmed.response !== 1) return false;
+   const result = await require('./ilumin8-migration.cjs').exportMigration({
+    source: source.filePaths[0], destination: destination.filePaths[0], checkActive, signal,
+   });
+   if (!window.isDestroyed() && !sessionLocked) {
+    const summary = await dialog.showMessageBox(window, {
+     type: 'info', message: 'Ilumin8 ZIP saved',
+     detail: result.path + '\n\n' + result.files + ' original files and ' + result.songs + ' converted songs. ' +
+      (result.warnings ? 'Open migration-report.json in the ZIP for items to review. ' : '') +
+      'In Ilumin8, choose Import Songs and open this ZIP.',
+     buttons: ['Done', 'Show in Explorer'], defaultId: 0, cancelId: 0, noLink: true,
+    });
+    if (summary.response === 1 && !sessionLocked) shell.showItemInFolder(result.path);
+   }
+   return true;
+  });
+ } catch (error) {
+  if (!window.isDestroyed() && !sessionLocked && !quitting) {
+   await dialog.showMessageBox(window, { type: 'warning', message: 'Couldn’t create the Ilumin8 ZIP',
+    detail: error?.message || 'Check the selected folders and try again.', buttons: ['OK'] });
+  }
+  return false;
+ } finally {
+  migrationRunning = false;
+ }
+}
+
+function startWindowsAnnouncements() {
+ if (process.platform !== 'win32') return;
+ const { dialog } = require('electron');
+ const announcements = require('./windows-announcement.cjs').createWindowsAnnouncements({
+  origin: ORIGIN,
+  readSeen: () => readJson('windows-announcements-seen.json', []),
+  writeSeen: ids => writeJson('windows-announcements-seen.json', ids),
+  notify,
+  open: showMain,
+  prompt: async (announcement, window) => {
+   if (!window || window.isDestroyed()) return 'later';
+   const offersMigration = announcement.action === 'ilumin8-migration' && !!activeOperator?.capabilities?.editLyrics;
+   const response = await dialog.showMessageBox(window, {
+    title: 'Stați announcement', type: 'info', message: announcement.title,
+    detail: announcement.message,
+    buttons: offersMigration ? ['Later', 'Yes, choose folders'] : ['OK'],
+    defaultId: 0, cancelId: 0, noLink: true,
+   });
+   if (!offersMigration || response.response === 0) return 'seen';
+   await showIlumin8Migration(window);
+   return 'seen';
+  },
+ });
+ const visibleWindow = () => !quitting && !sessionLocked && privacyUnlocked && main && !main.isDestroyed() &&
+  main.isFocused() && !migrationRunning && (!credential || !!activeOperator) ? main : null;
+ const poll = () => {
+  if (!quitting && !sessionLocked) void announcements.poll(visibleWindow).catch(error => console.warn('Announcement:', error.name));
+ };
+ poll();
+ setInterval(poll, 20_000).unref();
+}
+
 async function workspaceService(operator,id){
  if(typeof id!=='string'||! /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id))throw Error('Choose a saved service.');
  const plans=await servicePlans().list(operator.deviceId);assertIdentity(operator.generation);const plan=plans.find(plan=>plan.id===id);if(!plan)throw Error('This service is no longer available.');return plan;
@@ -668,7 +757,7 @@ function offlineServiceStore(){return protectedServiceStore||(protectedServiceSt
 const offlineServiceWindow=require('./offline-window.cjs').createOfflineWindow({ipcMain,createWindow:localWindow,store:offlineServiceStore,dialog:require('electron').dialog,isLocked:()=>sessionLocked,isClosing:()=>quitting,preload:path.join(__dirname,'offline-preload.cjs')});
 serviceDeskIntegration=require('./service-desk-ipc.cjs').installServiceDesk({handle,withWorkspaceFiles,request,workspaceService,libraryDirectory,window:()=>main,dialog:require('electron').dialog,documents:()=>app.getPath('documents'),scopeKey:operator=>credential+':'+operator.deviceId+':'+operator.id+':'+operator.generation,onApproved:{before:async context=>{catalogConnection={credential,deviceId:context.operator.deviceId};catalogChanged();await catalogPublisher().flush();context.checkActive();},after:()=>{playlistJobs().schedule();notifyServiceChange();}},playlistStatus:async(operator,id)=>(await playlistManager().list(operator.deviceId)).find(item=>item.serviceId===id),offline:{lock:()=>offlineServiceWindow.lock(),open:()=>{identityScreen.dismiss(main);return offlineServiceWindow.open();},store:offlineServiceStore}});
 presentationIntegration=require('./presentation-tools.cjs').installPresentationTools({handle,withWorkspaceFiles,backgroundDirectory:savedLyricsDirectory,window:()=>main,documents:()=>app.getPath('documents'),home:()=>app.getPath('home'),userData:()=>app.getPath('userData'),libraryDirectory,scopeKey:operator=>operator.deviceId+':'+operator.id,onChanged:()=>{catalogChanged();notifyServiceChange();playlistJobs().schedule();},beforeConvert:operator=>servicePlans().active(operator.deviceId),afterConvert:async(result,operator,target)=>{assertIdentity(operator.generation);return playlistJobs().attach({...operator,id:operator.deviceId},result,(result.results||[]).filter(item=>['converted','skipped'].includes(item.status)&&item.path).map(item=>item.path),target);}});
-app.whenReady().then(async()=>{if(process.platform==='win32'&&app.isPackaged){void require('./desktop-shortcut.cjs').removeLegacyDesktopShortcuts({executablePath:process.execPath,userData:app.getPath('userData'),scriptDirectory:__dirname}).catch(()=>{});}nativeTheme.themeSource='system';nativeTheme.on('updated',()=>{identityScreen.themeChanged(main);if(main&&!main.isDestroyed()&&process.platform==='win32')main.setTitleBarOverlay(titleBarColors());});protocol.handle('stati',request=>{const u=new URL(request.url);const target=path.resolve(__dirname,'build','.'+decodeURIComponent(u.pathname));const root=path.resolve(__dirname,'build')+path.sep;if(u.hostname!=='app'||!target.startsWith(root))return new Response('Not found',{status:404});return net.fetch(pathToFileURL(target).href).then(response=>{const headers=new Headers(response.headers);headers.set('Access-Control-Allow-Origin','*');return new Response(response.body,{headers,status:response.status});});});try{const encrypted=await fs.readFile(filePath('device.bin'));if(safeStorage.isEncryptionAvailable())credential=safeStorage.decryptString(encrypted);}catch{}try{const encrypted=await fs.readFile(filePath('access.bin'));if(safeStorage.isEncryptionAvailable())accessGrant=safeStorage.decryptString(encrypted);}catch{}identityMode=identityPolicy.normalizeIdentityMode((await readJson('identity-settings.json',{})).mode);watchWindowsSession();createBackgroundTray();powerMonitor.on('resume',pollInBackground);powerMonitor.on('unlock-screen',pollInBackground);if(!(process.argv.includes('--stati-startup')&&identityMode==='off'))showMain();await restoreClocks();const navigate=section=>{if(!main||main.isDestroyed())return;main.show();main.focus();if(privacyUnlocked)main.webContents.send('navigate',section);};Menu.setApplicationMenu(process.platform==='darwin'?Menu.buildFromTemplate([{label:'Stați',submenu:[{role:'about'},...['undo','redo','cut','copy','paste','selectAll'].map(role=>({role,visible:false,acceleratorWorksWhenHidden:true})),{type:'separator'},{label:'Settings…',accelerator:'Cmd+,',click:()=>navigate('settings')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},{role:'editMenu'},{role:'windowMenu'}]):null);updateController=require('./updates.cjs').createUpdates({app,onInstallError:restoreAfterUpdateError,onState:state=>{if(state.phase==='error')restoreAfterUpdateError();if(main&&!main.isDestroyed())main.webContents.send('update-state',state);if(state.phase==='available'&&state.nextVersion!==notifiedUpdate){notifiedUpdate=state.nextVersion;notify('Stați · Update available',state.message,()=>{const win=showMain();if(win)win.webContents.send('navigate','settings');});}},beforeInstall:async()=>{if(require('./powerpoint-batch.cjs').isRunning())throw new Error('Finish or stop the PowerPoint batch before updating.');if(downloadsInFlight.size)throw new Error('Finish saving the received files, then press Update again.');updateStopping=true;try{await require('./build-release-guard.cjs').requireBuildsAllowed();await stopReceiver();if(clocksRestored)await persistClocks();finalQuitAllowed=true;}catch(error){restoreAfterUpdateError();throw error;}}});if(updateController.enabled){setTimeout(()=>void updateController.check(),20000).unref();setInterval(()=>void updateController.check(),5*60000).unref();}setInterval(()=>{void autoContrast();},2500).unref();setInterval(()=>identityScreen.recheck(main),15000).unref();setInterval(()=>sendIdentityPresentation({lightweight:true}),1000).unref();screen.on('display-metrics-changed',()=>identityScreen.recheck(main));pollInBackground();setInterval(pollInBackground,20000).unref();setInterval(()=>{if(activeOperator&&!sessionLocked&&!quitting)playlistJobs().schedule();},60000).unref();});
+app.whenReady().then(async()=>{if(process.platform==='win32'&&app.isPackaged){void require('./desktop-shortcut.cjs').removeLegacyDesktopShortcuts({executablePath:process.execPath,userData:app.getPath('userData'),scriptDirectory:__dirname}).catch(()=>{});}nativeTheme.themeSource='system';nativeTheme.on('updated',()=>{identityScreen.themeChanged(main);if(main&&!main.isDestroyed()&&process.platform==='win32')main.setTitleBarOverlay(titleBarColors());});protocol.handle('stati',request=>{const u=new URL(request.url);const target=path.resolve(__dirname,'build','.'+decodeURIComponent(u.pathname));const root=path.resolve(__dirname,'build')+path.sep;if(u.hostname!=='app'||!target.startsWith(root))return new Response('Not found',{status:404});return net.fetch(pathToFileURL(target).href).then(response=>{const headers=new Headers(response.headers);headers.set('Access-Control-Allow-Origin','*');return new Response(response.body,{headers,status:response.status});});});try{const encrypted=await fs.readFile(filePath('device.bin'));if(safeStorage.isEncryptionAvailable())credential=safeStorage.decryptString(encrypted);}catch{}try{const encrypted=await fs.readFile(filePath('access.bin'));if(safeStorage.isEncryptionAvailable())accessGrant=safeStorage.decryptString(encrypted);}catch{}identityMode=identityPolicy.normalizeIdentityMode((await readJson('identity-settings.json',{})).mode);watchWindowsSession();createBackgroundTray();startWindowsAnnouncements();powerMonitor.on('resume',pollInBackground);powerMonitor.on('unlock-screen',pollInBackground);if(!(process.argv.includes('--stati-startup')&&identityMode==='off'))showMain();await restoreClocks();const navigate=section=>{if(!main||main.isDestroyed())return;main.show();main.focus();if(privacyUnlocked)main.webContents.send('navigate',section);};Menu.setApplicationMenu(process.platform==='darwin'?Menu.buildFromTemplate([{label:'Stați',submenu:[{role:'about'},...['undo','redo','cut','copy','paste','selectAll'].map(role=>({role,visible:false,acceleratorWorksWhenHidden:true})),{type:'separator'},{label:'Settings…',accelerator:'Cmd+,',click:()=>navigate('settings')},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]},{role:'editMenu'},{role:'windowMenu'}]):null);updateController=require('./updates.cjs').createUpdates({app,onInstallError:restoreAfterUpdateError,onState:state=>{if(state.phase==='error')restoreAfterUpdateError();if(main&&!main.isDestroyed())main.webContents.send('update-state',state);if(state.phase==='available'&&state.nextVersion!==notifiedUpdate){notifiedUpdate=state.nextVersion;notify('Stați · Update available',state.message,()=>{const win=showMain();if(win)win.webContents.send('navigate','settings');});}},beforeInstall:async()=>{if(migrationRunning)throw Error('Wait for the library ZIP to finish before updating.');if(require('./powerpoint-batch.cjs').isRunning())throw new Error('Finish or stop the PowerPoint batch before updating.');if(downloadsInFlight.size)throw new Error('Finish saving the received files, then press Update again.');updateStopping=true;try{await require('./build-release-guard.cjs').requireBuildsAllowed();await stopReceiver();if(clocksRestored)await persistClocks();finalQuitAllowed=true;}catch(error){restoreAfterUpdateError();throw error;}}});if(updateController.enabled){setTimeout(()=>void updateController.check(),20000).unref();setInterval(()=>void updateController.check(),5*60000).unref();}setInterval(()=>{void autoContrast();},2500).unref();setInterval(()=>identityScreen.recheck(main),15000).unref();setInterval(()=>sendIdentityPresentation({lightweight:true}),1000).unref();screen.on('display-metrics-changed',()=>identityScreen.recheck(main));pollInBackground();setInterval(pollInBackground,20000).unref();setInterval(()=>{if(activeOperator&&!sessionLocked&&!quitting)playlistJobs().schedule();},60000).unref();});
 app.on('before-quit',event=>{if(quitting||updateStopping){if(!finalQuitAllowed)event.preventDefault();return;}if(require('./powerpoint-batch.cjs').isRunning()){event.preventDefault();require('./powerpoint-batch.cjs').cancel();void require('electron').dialog.showMessageBox({type:'info',message:'Stopping PowerPoint conversion. Quit again when it stops.'});return;}event.preventDefault();quitting=true;serviceDeskIntegration?.clear();abortWorkspaceFiles();localPlaylistJobs?.cancel();void(async()=>{if(localPlaylistJobs)await localPlaylistJobs.flush().catch(()=>{});await stopReceiver().catch(()=>{});if(prepareDraftStore)await prepareDraftStore.flush().catch(()=>{});if(outputTranslationDrafts)await outputTranslationDrafts.flush().catch(()=>{});if(localServicePlans)await localServicePlans.flush().catch(()=>{});if(clocksRestored)await persistClocks().catch(error=>console.warn('Clock settings save failed:',error.name));finalQuitAllowed=true;app.quit();})();});
 app.on('window-all-closed',()=>{if(process.platform!=='win32')app.quit();});
 process.on('uncaughtException',err=>{console.error('Stați desktop error:',err.name);});
