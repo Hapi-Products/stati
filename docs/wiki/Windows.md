@@ -1,6 +1,6 @@
 # Stați for Windows
 
-**Updated on** November 12, 2026 · **Updated by** Codex for Stați
+**Updated on** December 13, 2026 · **Updated by** Codex for Stați
 
 Use Windows for the church presentation computer. This is where you receive submissions, manage the shared library, and use the desktop presentation tools.
 
@@ -32,3 +32,15 @@ Use the network API on the same presentation computer as ProPresenter. In Stați
 On Windows preview 46, open **Songs** and choose **Choose library folder** with a profile that can edit lyrics. Select the existing **Lyrics** folder or its parent. A folder synced by Google Drive for desktop can be selected when the song files are available on the computer. Supported songs are shared to **Browse** on approved tablets. After changes outside Stați finish syncing to the computer, click **Share library**. Review the new catalog before using it in a service.
 
 [Google Drive for desktop](https://support.google.com/drive/answer/10838124)
+
+## Stați for Windows transition and library ZIP
+
+In the proposed Windows update, Stați reads the public announcement feed while the app is running. Windows notification settings determine whether its toast appears. A signed-in operator with song editing access can choose **Yes, choose folders** when the transition notice opens. You can also open the Stați icon in the Windows notification area and choose **Export ProPresenter library for Ilumin8**.
+
+1. Close ProPresenter after saving your changes. Choose the library folder that contains the `.pro` files.
+2. Choose where to save the ZIP. You can use a folder managed by OneDrive or Google Drive. Check sync in the cloud app after Stați saves the ZIP.
+3. Open the ZIP from **Import Songs** in a compatible Ilumin8 build. Review the songs and their slide order before use. The ZIP contains the original files from the selected folder and a migration report for slides that require manual review. Media outside the selected folder and ProPresenter arrangements or styling may require separate migration.
+
+The export keeps the original library in place. The announcement and migration are pending release and Windows device testing.
+
+Administrators who publish the Stați website can change the announcement in `public/windows-announcement.json`. Use a new `id` when publishing a new message. Use `notice` for an informational popup or `ilumin8-migration` to offer the ZIP export. This feed is public, so only post information intended for all Windows users. Previously installed builds need the Windows update before they can read the feed.

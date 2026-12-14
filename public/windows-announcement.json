@@ -1,0 +1,6 @@
+{
+  "id": "stati-windows-ilumin8-transition",
+  "title": "Stați for Windows is winding down",
+  "message": "We’re shifting development from the Stați Windows companion to Ilumin8 integrations. You can back up your ProPresenter library and prepare its lyrics for Ilumin8.",
+  "action": "ilumin8-migration"
+}
