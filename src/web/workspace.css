@@ -1,0 +1,115 @@
+/* Web only. Desktop continues to own its native palette and density. */
+@media not (forced-colors: active) {
+  :root {
+    --ui-bg:#f5f7fb; --ui-text:#162039; --ui-secondary:#52617a;
+    --ui-subtle:#f1f4fa; --ui-border:#dce3ef; --ui-hover:#eef3fc;
+    --ui-accent:#1757c8; --ui-accent-hover:#1046aa; --ui-accent-text:white;
+    --ui-selected:#e1ecff; --ui-shadow:0 14px 54px #0d326f16;
+  }
+  @media (prefers-color-scheme:dark) {
+    :root {
+      --ui-bg:#10141c; --ui-text:#f3f6ff; --ui-secondary:#afbdd5;
+      --ui-surface:#191f2b; --ui-subtle:#111823; --ui-border:#303c50;
+      --ui-hover:#253449; --ui-accent:#9fc5ff; --ui-accent-hover:#c5ddff;
+      --ui-selected:#243c62; --ui-accent-text:#0c1b31; --ui-shadow:0 14px 54px #0004;
+    }
+  }
+}
+:root { --ui-radius:15px; --ui-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+body { font-size:1rem }
+body:has(.welcome) { background:var(--ui-surface) }
+.welcome { width:min(90%,1280px); margin:auto; padding-bottom:48px }
+.welcome header { gap:24px; height:calc(90px + env(safe-area-inset-top)); padding-top:env(safe-area-inset-top) }
+.welcome header a:not(.brand) { font-size:.94rem; color:var(--ui-secondary) }
+.welcome header .brand { margin-right:auto }
+.welcome header a:hover,.connection-panel a:hover { text-decoration:underline }
+.welcome-cover {
+  padding:clamp(42px,6vw,92px) 6%; min-height:clamp(410px,36vw,550px);
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  border-radius:28px; background:linear-gradient(90deg,#02193166,transparent 72%),url(/chapel.webp) 68% center/cover #0f3459;
+}
+.welcome-cover h1 { font-size:clamp(3.5rem,6vw,5.8rem); line-height:1; letter-spacing:-.06em; color:white; margin:0 }
+.welcome-cover em { display:block; font:italic 1.12em/1 Georgia,serif; letter-spacing:-.05em }
+.welcome-cover p { color:white; font-size:clamp(1rem,1.45vw,1.25rem); max-width:min(48vw,24em); margin:20px 0 28px; text-wrap:balance }
+.welcome-cover .button { min-height:50px; border-radius:28px; font-size:1rem; font-weight:600; color:#162039; background:white; padding-inline:22px }
+.welcome-cover .button:hover { background:#e9f1ff }
+.welcome h2 { margin:44px 0 20px; font-size:2rem; letter-spacing:-.045em }
+.welcome-guides { display:grid; grid-template-columns:repeat(3,1fr); gap:18px }
+.welcome-guides a { border:1px solid var(--ui-border); border-radius:19px; padding:26px; display:grid; align-content:start; gap:8px; color:var(--ui-text) }
+.welcome-guides a:hover { border-color:var(--ui-accent) }
+.welcome-guides strong { font-size:1.2rem; letter-spacing:-.025em }
+.welcome-guides span { color:var(--ui-secondary) }
+.welcome-guides svg { width:46px; height:46px; padding:10px; border-radius:13px; margin-bottom:8px; color:var(--ui-accent); background:var(--ui-selected) }
+.welcome-guides a:nth-child(2) svg { color:#6943c7; background:#f1eaff }
+.welcome-guides a:nth-child(3) svg { color:#775000; background:#fff2c8 }
+.welcome .mobile-gate { width:420px; margin:2vh auto; padding:24px 0 0 }
+.mobile-gate h1 { margin-bottom:10px; letter-spacing:-.04em }
+.mobile-gate p,.modal p,.shell .privacy p,.changelog-release p,.changelog-release li { font-size:1rem }
+.mobile-gate .button,.modal .button { min-height:48px; font-size:1rem; border-radius:13px }
+.mobile-gate .passkey { margin:16px 0; min-height:44px; font-size:1rem }
+.shell .button,.shell input:not([type=checkbox],[type=radio]),.shell textarea,.gate input,.modal input { border-radius:11px }
+.shell .card,.shell .send-destination,.shell .team-list .row,.shell .account-profile,.shell .phone-more-links,.shell .task-editor,.shell .changelog-release { border-radius:var(--ui-radius) }
+.shell .one-screen-send { max-width:none }
+.shell .one-screen-send .choose-file { border:1.5px dashed var(--ui-accent); border-radius:18px }
+.shell .one-screen-send .choose-file:focus-within { outline:var(--ui-focus); outline-offset:4px }
+.shell .one-screen-send .choose-file svg,.shell .send-destination summary>svg:first-child { color:var(--ui-accent) }
+.shell .one-screen-send .send-button .button { font-size:1rem; border-radius:14px }
+.shell .send-content-tabs,.shell .worship-sections { background:var(--ui-selected); padding:4px; border-radius:13px }
+.shell .send-content-tabs button,.shell .worship-sections .button { border-radius:10px; font-weight:550; min-height:44px }
+.shell .worship-sections { display:flex; flex-wrap:wrap; width:fit-content }
+.shell .worship-sections .button[aria-pressed=true],.shell .send-content-tabs button[aria-pressed=true] { background:var(--ui-surface); color:var(--ui-accent) }
+.shell .account-link .avatar,.shell .team-list .avatar { font-weight:650 }
+.shell .workspace-page h1,.changelog-intro h1 { font-size:clamp(1.875rem,3vw,2.35rem); letter-spacing:-.045em }
+.modal { border-radius:20px }
+.shell.changelog-page { display:block; max-width:880px }
+.transfer-layout { display:grid; gap:26px; align-items:start }
+.transfer-layout>* { min-width:0 }
+.connection-panel { background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius); padding:0 20px; margin-bottom:24px }
+.connection-panel .connect-another { border:none }
+.connection-panel details+details { border-top:1px solid var(--ui-border) }
+.connection-panel details>summary { padding:18px 0; font-weight:600; font-size:1rem }
+.connection-panel p,.scanner-card p { font-size:1rem; overflow-wrap:anywhere }
+.connection-panel a { display:inline-flex; margin-bottom:18px; font-size:.94rem }
+.shell .connection-panel .scanner-card { border:0; padding:0 }
+.scanner-card form { display:flex; gap:10px; flex-wrap:wrap }
+.shell .scanner-card form input { flex:1 1 160px }
+.scanner-card .button { min-height:44px }
+.scanner-card>button { margin-bottom:14px }
+.scanner-card [role=alert] { color:var(--ui-danger); margin-top:14px }
+@media(min-width:1100px) {
+  .transfer-layout { grid-template-columns:minmax(0,1fr) minmax(300px,34%) }
+  .connection-panel { margin-top:96px }
+}
+@media(min-width:761px) {
+  .shell>.app-tabs button { font-size:.96rem; min-height:48px; border-radius:13px }
+  .shell>.app-tabs button:hover { background:var(--ui-hover) }
+  .shell>.app-tabs button[aria-current] { color:var(--ui-accent); background:var(--ui-selected) }
+  .shell>.app-tabs .wide-navigation-item { display:flex }
+  .shell .workspace-page>.subtitle,.shell .send-workspace>.subtitle { font-size:1rem }
+  .shell>.app-tabs .phone-navigation-more { display:none!important }
+}
+@media(max-width:760px) {
+  .welcome { width:calc(100% - 36px) }
+  .welcome header { gap:14px; height:calc(72px + env(safe-area-inset-top)) }
+  .welcome header .brand { font-size:1.3rem; gap:7px }
+  .welcome header .brand img { width:30px; height:30px }
+  .welcome header a:not(.brand) { font-size:.875rem }
+  .welcome-cover { min-height:440px; padding:190px 20px 26px; justify-content:end; border-radius:20px;
+    background:linear-gradient(0deg,#0f3459 0% 42%,transparent 75%),url(/chapel.webp) 84% top/auto 58% no-repeat #0f3459 }
+  .welcome-cover h1 { font-size:2.9rem }
+  .welcome-cover p { max-width:100% }
+  .welcome-cover .button { padding-inline:15px }
+  .welcome h2 { margin:24px 0 16px; font-size:1.55rem }
+  .welcome-guides { grid-template-columns:1fr; gap:12px }
+  .welcome-guides a { grid-template-columns:46px 1fr; align-items:center; gap:4px 14px; padding:18px }
+  .welcome-guides svg { grid-row:1/3; margin:0 }
+  .welcome-guides strong { font-size:1.06rem }
+  .shell>.app-tabs { border-top:1px solid var(--ui-border); box-shadow:0 -5px 24px #10183708 }
+  .shell>.app-tabs button { font-size:.8rem }
+  .shell>.app-tabs button.selected { color:var(--ui-accent) }
+  .shell .worship-sections { width:100% }
+  .shell .workspace-page h1 { font-size:1.85rem }
+  .shell .worship-heading { flex-wrap:wrap }
+  .shell .worship-heading .worship-computer { margin-left:auto }
+  .transfer-layout { gap:16px }
+}
